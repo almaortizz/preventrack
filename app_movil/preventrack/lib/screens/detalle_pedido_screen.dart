@@ -5,6 +5,7 @@ import '../services/print_service.dart';
 import '../services/whatsapp_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../utils/datos_ticket.dart';
 
 class DetallePedidoScreen extends StatefulWidget {
   final Map<String, dynamic> pedido;
@@ -40,9 +41,26 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
     }
   }
 
+  // Para el ticket: el preventista que levantó el pedido (nombre y primer
+  // apellido), no quien lo imprime; si no viene, el usuario con sesión
+  String _nombrePreventista(Map<String, dynamic> pedido) {
+    final vendedor = pedido['vendedor'];
+    if (vendedor is Map) {
+      final nombre = nombreConPrimerApellido(
+        Map<String, dynamic>.from(vendedor),
+      );
+      if (nombre.isNotEmpty) return nombre;
+    }
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    return nombreConPrimerApellido(auth.usuario);
+  }
+
   @override
   Widget build(BuildContext context) {
     final pedido = _pedidoDetalle ?? widget.pedido;
+    final entregaProgramada = textoFechaEntrega(
+      pedido['fecha_entrega_programada'],
+    );
     final estado = pedido['estado'] ?? '';
     final numero = pedido['numero_orden'] ?? '';
     final total = pedido['total'] ?? '0';
@@ -129,7 +147,7 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
               onPressed: () => WhatsappService.enviarTicket(
                 context,
                 venta: pedido,
-                preventistaNombre: pedido['vendedor']?['nombre'],
+                preventistaNombre: _nombrePreventista(pedido),
               ),
             ),
         ],
@@ -191,6 +209,20 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
                                               fontSize: 12,
                                               color: AppColors.textPrimary
                                                   .withValues(alpha: 0.45),
+                                            ),
+                                          ),
+                                        ),
+                                      if (entregaProgramada != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 2,
+                                          ),
+                                          child: Text(
+                                            'Entrega: $entregaProgramada',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.secondary,
                                             ),
                                           ),
                                         ),
@@ -422,16 +454,12 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
                       height: 50,
                       child: ElevatedButton.icon(
                         onPressed: () async {
-                          final auth = Provider.of<AuthProvider>(
-                            context,
-                            listen: false,
-                          );
-                          final nombre =
-                              auth.usuario?['nombre'] ?? 'Preventista';
                           await PrintService.mostrarDialogoImpresora(
                             context,
                             venta: widget.pedido,
-                            preventistaNombre: nombre,
+                            preventistaNombre: _nombrePreventista(
+                              widget.pedido,
+                            ),
                           );
                         },
                         icon: const Icon(Icons.print_outlined, size: 20),

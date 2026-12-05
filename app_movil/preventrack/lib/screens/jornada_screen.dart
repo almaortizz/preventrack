@@ -41,13 +41,16 @@ class _JornadaScreenState extends State<JornadaScreen> {
     await mostrarRechazosSincronizacion(context);
     if (!mounted) return;
 
-    // Se cerró sola por el límite de horas: se explica una vez
+    // Se cerró sola por el límite de horas o terminó la comida por su
+    // máximo: se explica una vez
     final avisoCierre = await JornadaService.tomarAvisoCierre();
+    final avisoComida = await JornadaService.tomarAvisoComida();
     if (!mounted) return;
-    if (avisoCierre != null) {
+    final aviso = avisoCierre ?? avisoComida;
+    if (aviso != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(avisoCierre),
+          content: Text(aviso),
           backgroundColor: AppColors.warning,
           duration: const Duration(seconds: 5),
         ),
@@ -72,28 +75,36 @@ class _JornadaScreenState extends State<JornadaScreen> {
     }
   }
 
+  // Cronómetro: solo el tiempo trabajado (se pausa durante la comida)
   void _iniciarTimer() {
     _timer?.cancel();
-    // Jornada finalizada (pendiente de sincronizar): tiempo total fijo
-    if (_jornada?['hora_inicio'] != null && _jornada?['hora_fin'] != null) {
-      _tiempoAcumulado = DateTime.parse(
-        _jornada!['hora_fin'],
-      ).difference(DateTime.parse(_jornada!['hora_inicio']));
-      return;
-    }
-    if (_jornada != null &&
-        _jornada!['hora_inicio'] != null &&
-        _jornada!['hora_fin'] == null) {
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (_jornada != null && _jornada!['hora_inicio'] != null) {
-          final inicio = DateTime.parse(_jornada!['hora_inicio']);
-          setState(() {
-            _tiempoAcumulado = DateTime.now().toUtc().difference(inicio);
-          });
-        }
+    if (_jornada == null || _jornada!['hora_inicio'] == null) return;
+
+    _tiempoAcumulado = JornadaService.tiempoTrabajado(
+      _jornada!,
+      DateTime.now(),
+    );
+    _comidaRestante = JornadaService.comidaRestante(_jornada, DateTime.now());
+    // Jornada finalizada (o pendiente de sincronizar): tiempo total fijo
+    if (_jornada!['hora_fin'] != null) return;
+
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_jornada == null) return;
+      final ahora = DateTime.now();
+      setState(() {
+        _tiempoAcumulado = JornadaService.tiempoTrabajado(_jornada!, ahora);
+        _comidaRestante = JornadaService.comidaRestante(_jornada, ahora);
       });
-    }
+      // Se cumplieron los minutos de comida: se recarga para terminarla
+      if (_comidaRestante == Duration.zero) {
+        _timer?.cancel();
+        _cargarJornada();
+      }
+    });
   }
+
+  // Tiempo que le queda a la comida en curso (null si no está en comida)
+  Duration? _comidaRestante;
 
   String get _tiempoFormateado {
     final horas = _tiempoAcumulado.inHours.toString().padLeft(2, '0');
@@ -279,7 +290,10 @@ class _JornadaScreenState extends State<JornadaScreen> {
                           estado == 'en_curso'
                               ? 'Estado: En curso'
                               : estado == 'en_comida'
-                              ? 'Estado: En comida'
+                              ? _comidaRestante != null
+                                    ? 'Estado: En comida · quedan '
+                                          '${(_comidaRestante!.inSeconds / 60).ceil()} min'
+                                    : 'Estado: En comida'
                               : estado == 'no_iniciada'
                               ? 'Estado: No iniciada'
                               : _jornada?['cierre_automatico'] == true
@@ -340,7 +354,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
                     child: Column(
                       children: [
                         Text(
-                          'TIEMPO TOTAL ACUMULADO',
+                          'TIEMPO TRABAJADO (SIN COMIDA)',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,

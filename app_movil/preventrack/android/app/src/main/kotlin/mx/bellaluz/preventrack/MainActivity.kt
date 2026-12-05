@@ -1,4 +1,4 @@
-package com.example.preventrack
+package mx.bellaluz.preventrack
 
 import io.flutter.embedding.android.FlutterActivity
 

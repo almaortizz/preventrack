@@ -25,6 +25,7 @@ const emptyForm = {
   preventista_vendedor_id: '',
   descuento: '',
   notas: '',
+  fecha_entrega_programada: '',
 }
 
 function primerDiaDelMes() {
@@ -35,6 +36,30 @@ function primerDiaDelMes() {
 
 function hoyISO() {
   return new Date().toISOString().slice(0, 10)
+}
+
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+
+// "2026-12-03" → "Jueves 03/12/2026" (el día de entrega, como en el ticket)
+function textoEntrega(valor) {
+  if (!valor) return null
+  const [y, m, d] = String(valor).slice(0, 10).split('-').map(Number)
+  if (!y || !m || !d) return null
+  const fecha = new Date(y, m - 1, d)
+  return `${DIAS[fecha.getDay()]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`
+}
+
+// Fecha local en formato AAAA-MM-DD
+function aISO(fecha) {
+  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`
+}
+
+// Siguiente día hábil (no se entrega en domingo), como en la app
+function siguienteDiaHabilISO() {
+  const dia = new Date()
+  dia.setDate(dia.getDate() + 1)
+  if (dia.getDay() === 0) dia.setDate(dia.getDate() + 1)
+  return aISO(dia)
 }
 
 export default function Ventas() {
@@ -166,7 +191,7 @@ export default function Ventas() {
   const clienteSeleccionado = clientes.find((c) => c.id === Number(form.cliente_id))
 
   function abrirNuevo() {
-    setForm(emptyForm)
+    setForm({ ...emptyForm, fecha_entrega_programada: siguienteDiaHabilISO() })
     setItems([{ producto_id: '', cantidad: 1 }])
     setNuevaDireccion('')
     setFormError('')
@@ -242,6 +267,7 @@ export default function Ventas() {
         preventista_vendedor_id: Number(form.preventista_vendedor_id),
         descuento: form.descuento ? Number(form.descuento) : 0,
         notas: form.notas || null,
+        fecha_entrega_programada: form.fecha_entrega_programada || null,
         productos: productosValidos,
       })
       setShowForm(false)
@@ -306,6 +332,28 @@ export default function Ventas() {
 
   function cerrarDetalle() {
     setDetalleAbierto(null)
+    setNuevaFechaEntrega('')
+  }
+
+  // Cambiar el día de entrega desde la oficina (pendientes y en ruta)
+  const [nuevaFechaEntrega, setNuevaFechaEntrega] = useState('')
+  const [guardandoFecha, setGuardandoFecha] = useState(false)
+
+  async function guardarFechaEntrega() {
+    if (!nuevaFechaEntrega || !detalleAbierto) return
+    setGuardandoFecha(true)
+    try {
+      await client.post(`/ventas/${detalleAbierto.id}/fecha-entrega`, {
+        fecha_entrega_programada: nuevaFechaEntrega,
+      })
+      setDetalleAbierto((d) => ({ ...d, fecha_entrega_programada: nuevaFechaEntrega }))
+      setNuevaFechaEntrega('')
+      cargar()
+    } catch (err) {
+      alert(err.response?.data?.message || 'No se pudo cambiar la fecha de entrega.')
+    } finally {
+      setGuardandoFecha(false)
+    }
   }
 
   function formatearDuracion(segundos) {
@@ -440,13 +488,14 @@ export default function Ventas() {
               <th className="px-4 py-3">Total</th>
               <th className="px-4 py-3">Estado</th>
               <th className="px-4 py-3">Fecha</th>
+              <th className="px-4 py-3">Entrega</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-neutral-400">
+                <td colSpan={8} className="px-4 py-6 text-center text-neutral-400">
                   Cargando...
                 </td>
               </tr>
@@ -473,6 +522,7 @@ export default function Ventas() {
                   <td className="px-4 py-3">
                     {new Date(v.fecha_hora).toLocaleDateString('es-MX')}
                   </td>
+                  <td className="px-4 py-3">{textoEntrega(v.fecha_entrega_programada) || '—'}</td>
                   <td className="px-4 py-3 text-right space-x-3">
                     <button
                       onClick={() => abrirDetalle(v)}
@@ -529,7 +579,7 @@ export default function Ventas() {
               ))
             ) : (
               <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-neutral-400">
+                <td colSpan={8} className="px-4 py-6 text-center text-neutral-400">
                   No hay pedidos registrados en este rango de fechas.
                 </td>
               </tr>
@@ -674,6 +724,22 @@ export default function Ventas() {
               </div>
 
               <div>
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Entrega programada</label>
+                <input
+                  type="date"
+                  value={form.fecha_entrega_programada}
+                  min={hoyISO()}
+                  onChange={(e) => setForm({ ...form, fecha_entrega_programada: e.target.value })}
+                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary"
+                />
+                {form.fecha_entrega_programada && (
+                  <p className="text-xs text-neutral-400 mt-1">
+                    {textoEntrega(form.fecha_entrega_programada)}
+                  </p>
+                )}
+              </div>
+
+              <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Descuento</label>
                 <input
                   type="number"
@@ -789,6 +855,33 @@ export default function Ventas() {
                 </p>
               </div>
 
+
+              <div className="border-t border-neutral-100 pt-3">
+                <p className="text-xs text-neutral-400 mb-1">Entrega programada</p>
+                <p className="font-medium text-neutral-800">
+                  {textoEntrega(detalleAbierto.fecha_entrega_programada) || 'Sin fecha'}
+                </p>
+                {['pendiente', 'en_ruta'].includes(detalleAbierto.estado) && (
+                  <div className="flex items-center gap-2 mt-2">
+                    <input
+                      type="date"
+                      aria-label="Nueva fecha de entrega"
+                      value={nuevaFechaEntrega}
+                      min={String(detalleAbierto.fecha_hora ?? '').slice(0, 10) || undefined}
+                      onChange={(e) => setNuevaFechaEntrega(e.target.value)}
+                      className="rounded-lg border border-neutral-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
+                    />
+                    <button
+                      type="button"
+                      onClick={guardarFechaEntrega}
+                      disabled={!nuevaFechaEntrega || guardandoFecha}
+                      className="text-secondary text-sm font-semibold hover:underline disabled:opacity-40"
+                    >
+                      {guardandoFecha ? 'Guardando...' : 'Cambiar fecha'}
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <div className="border-t border-neutral-100 pt-3">
                 <p className="text-xs text-neutral-400 mb-2">Productos pedidos</p>

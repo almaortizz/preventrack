@@ -84,7 +84,19 @@ class VentaController extends Controller
             'numero_orden' => 'nullable|string|max:30',
             // Ticket impreso en el celular antes de sincronizar
             'impreso' => 'nullable|boolean',
+            // Día en que se entregará (lo elige el preventista)
+            'fecha_entrega_programada' => 'nullable|date_format:Y-m-d',
         ]);
+
+        // La entrega no puede ser antes del día en que se levantó el pedido
+        // (si se hizo sin conexión, se compara con su hora real)
+        $momentoPedido = $this->momentoRegistro($datos['fecha_fin_creacion'] ?? null);
+        if (!empty($datos['fecha_entrega_programada'])
+            && $datos['fecha_entrega_programada'] < $momentoPedido->toDateString()) {
+            throw ValidationException::withMessages([
+                'fecha_entrega_programada' => ['La fecha de entrega no puede ser anterior al día del pedido.'],
+            ]);
+        }
 
         $folio = $datos['numero_orden'] ?? null;
         if ($folio !== null) {
@@ -139,6 +151,7 @@ class VentaController extends Controller
                 // Hora en que se terminó de levantar el pedido (si se hizo
                 // sin conexión, llega después al sincronizar)
                 'fecha_hora' => $this->momentoRegistro($datos['fecha_fin_creacion'] ?? null),
+                'fecha_entrega_programada' => $datos['fecha_entrega_programada'] ?? null,
                 'total' => $totalFinal,
                 'descuento' => $descuento,
                 'estado' => 'pendiente',
@@ -437,6 +450,30 @@ class VentaController extends Controller
 
         $detalle->update(['estado' => $estado]);
         $detalle->ruta->actualizarEstado();
+    }
+
+    // La oficina cambia el día de entrega (solo pedidos pendientes o en ruta)
+    public function cambiarFechaEntrega(Request $request, Venta $venta)
+    {
+        $datos = $request->validate([
+            'fecha_entrega_programada' => 'required|date_format:Y-m-d',
+        ]);
+
+        if (!in_array($venta->estado, ['pendiente', 'en_ruta'], true)) {
+            throw ValidationException::withMessages([
+                'estado' => ['Solo se puede cambiar la fecha de entrega de un pedido pendiente o en ruta.'],
+            ]);
+        }
+
+        if ($datos['fecha_entrega_programada'] < $venta->fecha_hora->toDateString()) {
+            throw ValidationException::withMessages([
+                'fecha_entrega_programada' => ['La fecha de entrega no puede ser anterior al día del pedido.'],
+            ]);
+        }
+
+        $venta->update(['fecha_entrega_programada' => $datos['fecha_entrega_programada']]);
+
+        return response()->json($venta);
     }
 
     // Cancelar el pedido (solo si aún no ha sido entregado)

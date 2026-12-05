@@ -4,8 +4,10 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:image/image.dart' as img;
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
 import 'database_service.dart';
+import '../utils/datos_ticket.dart';
 
 class PrintService {
   static String? _macConectada;
@@ -19,11 +21,20 @@ class PrintService {
   //  PERMISOS
   // ═══════════════════════════════════════════
 
-  /// Pide el permiso "Dispositivos cercanos" (Android 12+).
-  /// En Android 11 o menor el sistema lo da por concedido.
+  /// Pide el permiso "Dispositivos cercanos" (Android 12+). El plugin de la
+  /// impresora exige BLUETOOTH_CONNECT y BLUETOOTH_SCAN para cualquier
+  /// operación (aunque solo use impresoras ya vinculadas), así que se piden
+  /// los dos; Android muestra un solo aviso porque son del mismo grupo.
+  /// En Android 11 o menor el sistema los da por concedidos.
   static Future<bool> _asegurarPermisos(BuildContext context) async {
-    final estado = await Permission.bluetoothConnect.request();
-    if (estado.isGranted) return true;
+    final estados = await [
+      Permission.bluetoothConnect,
+      Permission.bluetoothScan,
+    ].request();
+    if (estados.values.every((estado) => estado.isGranted)) return true;
+    final negadoPermanente = estados.values.any(
+      (estado) => estado.isPermanentlyDenied,
+    );
 
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -33,7 +44,7 @@ class PrintService {
           ),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 4),
-          action: estado.isPermanentlyDenied
+          action: negadoPermanente
               ? SnackBarAction(
                   label: 'Ajustes',
                   textColor: Colors.white,
@@ -63,11 +74,34 @@ class PrintService {
       final ok = await PrintBluetoothThermal.connect(
         macPrinterAddress: device.macAdress,
       );
-      if (ok) _macConectada = device.macAdress;
+      if (ok) {
+        _macConectada = device.macAdress;
+        // Se recuerda para mostrarla primero la próxima vez
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_claveUltimaImpresora, device.macAdress);
+      }
       return ok;
     } catch (e) {
       return false;
     }
+  }
+
+  // Dirección (MAC) de la última impresora con la que se imprimió
+  static const _claveUltimaImpresora = 'impresora_ultima_mac';
+
+  /// Dispositivos vinculados con la última impresora usada al principio.
+  /// Regresa la lista ordenada y la MAC de esa impresora (null si no hay).
+  static Future<(List<BluetoothInfo>, String?)> _ordenarPorUltimaUsada(
+    List<BluetoothInfo> dispositivos,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final ultima = prefs.getString(_claveUltimaImpresora);
+    if (ultima == null) return (dispositivos, null);
+    final ordenados = [
+      ...dispositivos.where((d) => d.macAdress == ultima),
+      ...dispositivos.where((d) => d.macAdress != ultima),
+    ];
+    return (ordenados, ultima);
   }
 
   static Future<void> desconectar() async {
@@ -163,6 +197,18 @@ class PrintService {
       final fondo = img.Image(width: ajustado.width, height: ajustado.height);
       img.fill(fondo, color: img.ColorRgb8(255, 255, 255));
       img.compositeImage(fondo, ajustado);
+
+      // La impresora solo imprime negro o nada: todo lo que no sea casi
+      // blanco (las partes azul claro y azul oscuro del logo) se vuelve negro
+      // sólido, y el fondo, blanco. Así el logo sale completo.
+      for (final pixel in fondo) {
+        final brillo = img.getLuminanceRgb(pixel.r, pixel.g, pixel.b);
+        if (brillo < 220) {
+          pixel.setRgb(0, 0, 0);
+        } else {
+          pixel.setRgb(255, 255, 255);
+        }
+      }
       return fondo;
     } catch (_) {
       return null;
@@ -173,7 +219,10 @@ class PrintService {
   //  ARMAR TICKET (bytes ESC/POS)
   // ═══════════════════════════════════════════
 
-  static Future<List<int>> _armarTicket({
+  // Accesible para las pruebas automatizadas (test/ticket_test.dart); en la
+  // app solo se usa desde imprimirTicket.
+  @visibleForTesting
+  static Future<List<int>> armarTicket({
     required Map<String, dynamic> venta,
     required String preventistaNombre,
   }) async {
@@ -256,7 +305,23 @@ class PrintService {
     bytes += g.text(_izqDer('# Remision:', numeroOrden));
     bytes += g.text(_izqDer('Fecha:', fecha));
     bytes += g.text(_izqDer('Hora:', hora));
-    bytes += g.text(_izqDer('Preventista:', preventistaNombre));
+    // Preventista (nombre y primer apellido); si no cabe junto a la etiqueta,
+    // va en la línea de abajo
+    final preventista = _limpiar(preventistaNombre);
+    if ('Preventista: $preventista'.length <= _anchoLinea) {
+      bytes += g.text(_izqDer('Preventista:', preventista));
+    } else {
+      bytes += g.text('Preventista:');
+      for (final linea in _partirTexto(preventista, _anchoLinea)) {
+        bytes += g.text(linea);
+      }
+    }
+
+    // Día en que se entregará el pedido
+    final entrega = textoFechaEntrega(venta['fecha_entrega_programada']);
+    if (entrega != null) {
+      bytes += g.text(_izqDer('Entrega:', entrega), styles: negrita);
+    }
     bytes += g.text(separador);
 
     // Cliente (nombre largo se parte en varias líneas)
@@ -304,7 +369,6 @@ class PrintService {
     // Totales
     bytes += g.text(_izqDer('Subtotal:', _dinero(subtotal)));
     bytes += g.text(_izqDer('Descuento:', _dinero(descuentoNum)));
-    bytes += g.text(_izqDer('IVA:', _dinero(0)));
     bytes += g.feed(1);
 
     // TOTAL en letra doble (16 caracteres por línea); si no cabe, normal
@@ -349,7 +413,7 @@ class PrintService {
       final conectado = await estaConectado();
       if (!conectado) return false;
 
-      final bytes = await _armarTicket(
+      final bytes = await armarTicket(
         venta: venta,
         preventistaNombre: preventistaNombre,
       );
@@ -418,83 +482,109 @@ class PrintService {
       return resultado;
     }
 
-    // Buscar dispositivos
-    final dispositivos = await obtenerDispositivos();
+    // Buscar dispositivos (la última impresora usada, primero)
+    final (dispositivos, ultimaMac) = await _ordenarPorUltimaUsada(
+      await obtenerDispositivos(),
+    );
 
     if (!context.mounted) return false;
 
-    // Mostrar selector
+    // Mostrar selector. Android da TODOS los dispositivos vinculados (también
+    // audífonos, bocinas, etc.): la hoja crece hasta el 75 % de la pantalla y
+    // la lista se desliza.
     final seleccionado = await showModalBottomSheet<BluetoothInfo>(
       context: context,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.75,
+      ),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Seleccionar impresora',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
-                GestureDetector(
-                  onTap: () => Navigator.pop(ctx),
-                  child: const Icon(Icons.close, size: 22),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Dispositivos Bluetooth vinculados',
-              style: TextStyle(fontSize: 13, color: Colors.grey[500]),
-            ),
-            const SizedBox(height: 16),
-            if (dispositivos.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.bluetooth_disabled,
-                      size: 40,
-                      color: Colors.grey[300],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'No se encontraron dispositivos',
-                      style: TextStyle(fontSize: 13, color: Colors.grey[500]),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Vincula tu impresora en Ajustes de Bluetooth',
-                      style: TextStyle(fontSize: 12, color: Colors.grey[400]),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ...dispositivos.map(
-                (device) => ListTile(
-                  leading: const Icon(Icons.print, color: Colors.blue),
-                  title: Text(
-                    device.name.isNotEmpty ? device.name : 'Dispositivo',
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Seleccionar impresora',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
-                  subtitle: Text(
-                    device.macAdress,
-                    style: TextStyle(fontSize: 12, color: Colors.grey[400]),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(ctx),
+                    child: const Icon(Icons.close, size: 22),
                   ),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
-                  onTap: () => Navigator.pop(ctx, device),
-                ),
+                ],
               ),
-            const SizedBox(height: 8),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                'Dispositivos Bluetooth vinculados',
+                style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+              ),
+              const SizedBox(height: 16),
+              if (dispositivos.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.bluetooth_disabled,
+                        size: 40,
+                        color: Colors.grey[300],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'No se encontraron dispositivos',
+                        style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Vincula tu impresora en Ajustes de Bluetooth',
+                        style: TextStyle(fontSize: 12, color: Colors.grey[400]),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: dispositivos.length,
+                    itemBuilder: (_, i) {
+                      final device = dispositivos[i];
+                      final esUltima = device.macAdress == ultimaMac;
+                      return ListTile(
+                        leading: const Icon(Icons.print, color: Colors.blue),
+                        title: Text(
+                          device.name.isNotEmpty ? device.name : 'Dispositivo',
+                          style: esUltima
+                              ? const TextStyle(fontWeight: FontWeight.w600)
+                              : null,
+                        ),
+                        subtitle: Text(
+                          esUltima
+                              ? 'Última usada · ${device.macAdress}'
+                              : device.macAdress,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: esUltima ? Colors.blue : Colors.grey[400],
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right, size: 20),
+                        onTap: () => Navigator.pop(ctx, device),
+                      );
+                    },
+                  ),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );

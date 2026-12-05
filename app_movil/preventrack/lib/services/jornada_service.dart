@@ -12,18 +12,26 @@ enum ResultadoJornada { registrado, enCola, error }
 // guarda en el celular la última jornada que respondió la API y le aplica lo
 // que esté en la cola (inicio, comida, fin) mientras no se sincroniza.
 class JornadaService {
-  // Límite de una jornada abierta: al cumplirlo se cierra automáticamente.
-  // Único lugar de la app donde se define (en la API:
-  // Jornada::HORAS_CIERRE_AUTOMATICO).
-  static const horasCierreAutomatico = 17;
+  // Límite de una jornada abierta, contado desde su inicio (ya incluye la
+  // comida): al cumplirlo se cierra automáticamente. Único lugar de la app
+  // donde se define (en la API: Jornada::HORAS_CIERRE_AUTOMATICO).
+  static const horasCierreAutomatico = 9;
+
+  // Duración máxima de la comida: al cumplirla termina automáticamente
+  // (en la API: Jornada::MINUTOS_COMIDA).
+  static const minutosComida = 40;
 
   static const mensajeCierreAutomatico =
       'Tu jornada se cerró automáticamente al cumplir '
       '$horasCierreAutomatico horas.';
 
+  static const mensajeFinComida =
+      'Tu hora de comida terminó automáticamente a los $minutosComida minutos.';
+
   static final ApiService _api = ApiService();
   static const _claveLocal = 'jornada_actual';
   static const _claveAvisoCierre = 'aviso_cierre_automatico';
+  static const _claveAvisoComida = 'aviso_fin_comida';
 
   // true si la última carga no pudo hablar con la API
   static bool sinConexion = false;
@@ -34,6 +42,7 @@ class JornadaService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_claveLocal);
     await prefs.remove(_claveAvisoCierre);
+    await prefs.remove(_claveAvisoComida);
   }
 
   // Mensaje de la API cuando rechaza un registro (p. ej. orden incorrecto)
@@ -66,7 +75,9 @@ class JornadaService {
     }
 
     var resultado = await _aplicarPendientes(jornada);
-    // Sin conexión (o si la API aún no la cerró) la cierra el celular
+    // Sin conexión (o si la API aún no lo hizo) el celular termina la comida
+    // que pasó de su máximo y cierra la jornada que pasó de su límite
+    resultado = await _cerrarComidaSiVencida(resultado);
     resultado = await _cerrarSiVencida(resultado);
 
     // La API ya la cerró por el límite: avisar al preventista una vez
@@ -75,6 +86,14 @@ class JornadaService {
         _abierta(anterior) &&
         _vencida(anterior!)) {
       await _guardarAviso();
+    }
+
+    // La API ya terminó la comida por el máximo: avisar una vez
+    if (!sinConexion &&
+        _comidaAbierta(anterior) &&
+        _comidaVencida(anterior!) &&
+        !_comidaAbierta(resultado)) {
+      await _guardarAvisoComida();
     }
 
     // Sin jornada activa no se envía la ubicación
@@ -86,9 +105,14 @@ class JornadaService {
   /// true si hay una jornada iniciada y sin finalizar
   static Future<bool> tieneJornadaActiva() async {
     final jornada = await obtenerActual();
-    // Sin conexión y sin nada guardado no se puede saber: no se bloquea
-    // (como antes)
-    if (jornada == null && sinConexion) return true;
+    if (jornada == null && sinConexion) {
+      // Sin conexión, solo se deja continuar si en este celular nunca se
+      // consultó la jornada (no se sabe si tiene una). Si la última consulta
+      // guardada dice "sin jornada", se bloquea: iniciar la jornada sí
+      // funciona sin conexión (queda en la cola).
+      final prefs = await SharedPreferences.getInstance();
+      return !prefs.containsKey(_claveLocal);
+    }
     return _abierta(jornada);
   }
 
@@ -97,9 +121,11 @@ class JornadaService {
   /// por el límite.
   static Future<bool> cerrarSiVencidaSinConexion() async {
     final prefs = await SharedPreferences.getInstance();
-    final jornada = await _aplicarPendientes(
+    var jornada = await _aplicarPendientes(
       _decodificar(prefs.getString(_claveLocal)),
     );
+    // Primero la comida que pasó de su máximo (la jornada sigue abierta)
+    jornada = await _cerrarComidaSiVencida(jornada);
     if (!_abierta(jornada) || !_vencida(jornada!)) return false;
 
     await _cerrarSiVencida(jornada);
@@ -112,6 +138,51 @@ class JornadaService {
     if (prefs.getBool(_claveAvisoCierre) != true) return null;
     await prefs.remove(_claveAvisoCierre);
     return mensajeCierreAutomatico;
+  }
+
+  /// Mensaje de fin de comida automático pendiente de mostrar (una sola vez)
+  static Future<String?> tomarAvisoComida() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_claveAvisoComida) != true) return null;
+    await prefs.remove(_claveAvisoComida);
+    return mensajeFinComida;
+  }
+
+  /// Minutos trabajados de la jornada hasta [ahora] (o hasta su fin), sin
+  /// contar la comida. Para el cronómetro de la pantalla de jornada.
+  static Duration tiempoTrabajado(
+    Map<String, dynamic> jornada,
+    DateTime ahora,
+  ) {
+    final inicio = DateTime.tryParse(jornada['hora_inicio']?.toString() ?? '');
+    if (inicio == null) return Duration.zero;
+    final fin =
+        DateTime.tryParse(jornada['hora_fin']?.toString() ?? '') ?? ahora;
+
+    var total = fin.difference(inicio);
+    final inicioComida = DateTime.tryParse(
+      jornada['hora_inicio_comida']?.toString() ?? '',
+    );
+    if (inicioComida != null) {
+      final finComida =
+          DateTime.tryParse(jornada['hora_fin_comida']?.toString() ?? '') ??
+          (fin.isBefore(ahora) ? fin : ahora);
+      final comida = finComida.difference(inicioComida);
+      if (!comida.isNegative) total -= comida;
+    }
+    return total.isNegative ? Duration.zero : total;
+  }
+
+  /// Minutos que le quedan a la comida en curso (null si no está en comida)
+  static Duration? comidaRestante(
+    Map<String, dynamic>? jornada,
+    DateTime ahora,
+  ) {
+    if (!_comidaAbierta(jornada)) return null;
+    final limite = _limiteComida(jornada!);
+    if (limite == null) return null;
+    final restante = limite.difference(ahora);
+    return restante.isNegative ? Duration.zero : restante;
   }
 
   /// Registra iniciar, iniciar_comida, finalizar_comida o finalizar con la
@@ -240,6 +311,66 @@ class JornadaService {
     await prefs.setBool(_claveAvisoCierre, true);
   }
 
+  // ── Fin de comida automático ──
+
+  static bool _comidaAbierta(Map<String, dynamic>? jornada) =>
+      _abierta(jornada) &&
+      jornada!['hora_inicio_comida'] != null &&
+      jornada['hora_fin_comida'] == null;
+
+  // Inicio de la comida + el máximo, sin pasar del cierre de la jornada
+  static DateTime? _limiteComida(Map<String, dynamic> jornada) {
+    final inicioComida = DateTime.tryParse(
+      jornada['hora_inicio_comida']?.toString() ?? '',
+    );
+    if (inicioComida == null) return null;
+    final limite = inicioComida.add(const Duration(minutes: minutosComida));
+    final cierre = _limiteCierre(jornada);
+    return cierre != null && cierre.isBefore(limite) ? cierre : limite;
+  }
+
+  static bool _comidaVencida(Map<String, dynamic> jornada) {
+    final limite = _limiteComida(jornada);
+    return limite != null && !DateTime.now().isBefore(limite);
+  }
+
+  // Si la comida sigue abierta y cumplió el máximo, la termina en el celular
+  // (hora de fin = el límite) y deja el aviso en la cola para la API
+  static Future<Map<String, dynamic>?> _cerrarComidaSiVencida(
+    Map<String, dynamic>? jornada,
+  ) async {
+    if (!_comidaAbierta(jornada) || !_comidaVencida(jornada!)) return jornada;
+
+    final fin = _limiteComida(jornada)!;
+    if (DatabaseService.isAvailable) {
+      await DatabaseService.guardarOperacionPendiente(
+        tipo: 'jornada',
+        endpoint: 'jornadas/registrar',
+        metodo: 'POST',
+        body: {
+          'evento': 'fin_comida_automatico',
+          'hora_inicio_jornada': DateTime.parse(
+            jornada['hora_inicio'].toString(),
+          ).toUtc().toIso8601String(),
+          // Solo lo usa la app para mostrarla mientras está en la cola
+          'hora_local': fin.toIso8601String(),
+        },
+      );
+    }
+    await _guardarAvisoComida();
+
+    return {
+      ...jornada,
+      'hora_fin_comida': fin.toIso8601String(),
+      'pendiente_sync': true,
+    };
+  }
+
+  static Future<void> _guardarAvisoComida() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_claveAvisoComida, true);
+  }
+
   // Aplica en orden los registros de la cola sobre la jornada
   static Future<Map<String, dynamic>?> _aplicarPendientes(
     Map<String, dynamic>? jornada,
@@ -267,6 +398,10 @@ class JornadaService {
           actual?['hora_inicio_comida'] = hora;
         case 'finalizar_comida':
           actual?['hora_fin_comida'] = hora;
+        case 'fin_comida_automatico':
+          if (actual != null && actual['hora_fin_comida'] == null) {
+            actual['hora_fin_comida'] = hora;
+          }
         case 'finalizar':
           actual?['hora_fin'] = hora;
         case 'cierre_automatico':

@@ -18,6 +18,12 @@
         </include>
     </source>
     <php>
+        <!-- Protección: durante las pruebas Laravel NO usa la configuración ni
+             las rutas en caché de esta PC (bootstrap/cache/config.php), que
+             apuntan a la base de desarrollo. Estos archivos no existen, así
+             que siempre se lee la configuración de prueba de abajo. -->
+        <env name="APP_CONFIG_CACHE" value="bootstrap/cache/config.pruebas.php" force="true"/>
+        <env name="APP_ROUTES_CACHE" value="bootstrap/cache/routes.pruebas.php" force="true"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

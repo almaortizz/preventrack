@@ -5,6 +5,7 @@ import '../services/print_service.dart';
 import '../services/whatsapp_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../utils/datos_ticket.dart';
 import 'catalogo_productos_screen.dart';
 
 class ConfirmacionPedidoScreen extends StatelessWidget {
@@ -252,8 +253,10 @@ class ConfirmacionPedidoScreen extends StatelessWidget {
                               context,
                               listen: false,
                             );
-                            final nombre =
-                                auth.usuario?['nombre'] ?? 'Preventista';
+                            // Quien levantó el pedido: el usuario con sesión
+                            final nombre = nombreConPrimerApellido(
+                              auth.usuario,
+                            );
 
                             // Completar domicilio.cliente si la API no lo devolvió
                             final ventaTicket = Map<String, dynamic>.from(
@@ -291,7 +294,9 @@ class ConfirmacionPedidoScreen extends StatelessWidget {
                               context,
                               venta: venta,
                               cliente: cliente,
-                              preventistaNombre: auth.usuario?['nombre'],
+                              preventistaNombre: nombreConPrimerApellido(
+                                auth.usuario,
+                              ),
                             );
                           },
                           icon: const Icon(Icons.chat_outlined, size: 18),

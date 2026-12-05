@@ -8,7 +8,7 @@ class Venta extends Model
 {
     protected $fillable = [
         'numero_orden', 'domicilio_id', 'preventista_vendedor_id',
-        'preventista_entrega_id', 'fecha_hora', 'total', 'estado',
+        'preventista_entrega_id', 'fecha_hora', 'fecha_entrega_programada', 'total', 'estado',
         'latitud_registro', 'longitud_registro', 'fecha_entrega',
         'hora_entrega', 'motivo_cancelacion', 'impreso',
         'fecha_impresion', 'sincronizado', 'notas',
@@ -17,6 +17,8 @@ class Venta extends Model
 
     protected $casts = [
     'fecha_hora' => 'datetime',
+    // Solo el día (AAAA-MM-DD), sin hora ni zona horaria
+    'fecha_entrega_programada' => 'date:Y-m-d',
     'fecha_entrega' => 'date',
     'fecha_impresion' => 'datetime',
     'impreso' => 'boolean',
