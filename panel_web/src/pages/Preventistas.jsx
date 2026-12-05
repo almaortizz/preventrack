@@ -17,17 +17,17 @@ const emptyForm = {
   estado: 'activo',
 }
 
-// Icono por defecto de Leaflet, cargado desde su CDN (evita el problema
-// típico de rutas rotas al usar Leaflet dentro de un proyecto con Vite).
-const iconoPreventista = new L.Icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-})
+// Pin del mapa en el color asignado al preventista (si no tiene, azul).
+function iconoColor(color) {
+  const c = color || '#2a81cb'
+  return L.divIcon({
+    className: '',
+    html: `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="42" viewBox="0 0 30 42" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))"><path d="M15 1C7.3 1 1 7.2 1 14.8c0 10.2 14 26.2 14 26.2s14-16 14-26.2C29 7.2 22.7 1 15 1z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>`,
+    iconSize: [30, 42],
+    iconAnchor: [15, 41],
+    popupAnchor: [0, -36],
+  })
+}
 
 const cacheRutasCalles = {}
 const COLOR_PARADA ={ visitada: '#2e7d32', no_disponible: '#f9a825' }
@@ -471,7 +471,7 @@ export default function Preventistas() {
     monitoreoData.forEach((m) => {
       if (m.ubicacion) {
         const marcador = L.marker([m.ubicacion.latitud, m.ubicacion.longitud], {
-          icon: iconoPreventista,
+          icon: iconoColor(m.color),
         })
           .addTo(mapaInstanciaRef.current)
           .bindPopup(
@@ -564,7 +564,7 @@ export default function Preventistas() {
     if (ubicacionAbierta?.ubicacion) {
       const { latitud, longitud } = ubicacionAbierta.ubicacion
       marcadorIndividualRef.current = L.marker([latitud, longitud], {
-        icon: iconoPreventista,
+        icon: iconoColor(ubicacionAbierta.color),
       })
         .addTo(mapaIndividualInstanciaRef.current)
         .bindPopup(`<b>${ubicacionAbierta.nombre}</b>`)

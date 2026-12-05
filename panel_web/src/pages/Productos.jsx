@@ -22,6 +22,7 @@ export default function Productos() {
   const [form, setForm] = useState(emptyForm)
   const [imagenFile, setImagenFile] = useState(null)
   const [formError, setFormError] = useState('')
+  const [imagenGrande, setImagenGrande] = useState(null) // { src, nombre }
 
   function cargar() {
     setLoading(true)
@@ -103,7 +104,12 @@ export default function Productos() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-neutral-800">Productos</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-neutral-800">Productos</h1>
+          <span className="inline-block bg-primary/10 text-primary text-sm font-semibold px-3 py-1 rounded-full">
+            Total: {loading ? '…' : productos.length}
+          </span>
+        </div>
         <button
           onClick={abrirNuevo}
           className="bg-primary text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary/90"
@@ -144,7 +150,9 @@ export default function Productos() {
                       <img
                         src={STORAGE_URL + p.imagen}
                         alt={p.nombre}
-                        className="h-10 w-10 rounded-lg object-cover border border-neutral-100"
+                        title="Ver en grande"
+                        onClick={() => setImagenGrande({ src: STORAGE_URL + p.imagen, nombre: p.nombre })}
+                        className="h-10 w-10 rounded-lg object-cover border border-neutral-100 cursor-zoom-in hover:opacity-80"
                       />
                     ) : (
                       <div className="h-10 w-10 rounded-lg bg-neutral-100" />
@@ -193,6 +201,30 @@ export default function Productos() {
           </tbody>
         </table>
       </div>
+
+      {imagenGrande && (
+        <div
+          className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 cursor-zoom-out"
+          onClick={() => setImagenGrande(null)}
+        >
+          <div className="relative" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setImagenGrande(null)}
+              className="absolute -top-3 -right-3 bg-white text-neutral-700 rounded-full w-8 h-8 shadow flex items-center justify-center hover:bg-neutral-100"
+              aria-label="Cerrar"
+            >
+              ✕
+            </button>
+            <img
+              src={imagenGrande.src}
+              alt={imagenGrande.nombre}
+              className="max-w-[90vw] max-h-[80vh] rounded-xl bg-white object-contain shadow-2xl"
+            />
+            <p className="text-center text-white text-sm mt-2">{imagenGrande.nombre}</p>
+          </div>
+        </div>
+      )}
 
       {showForm && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center px-4 z-50">
