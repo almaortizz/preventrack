@@ -62,7 +62,7 @@ export default function Sidebar() {
   return (
     <aside className={`${abierto ? 'w-64' : 'w-16'} bg-primary text-white flex flex-col min-h-screen transition-all duration-200`}>
       <div className={`flex items-center py-6 border-b border-white/10 ${abierto ? 'justify-between px-6' : 'justify-center'}`}>
-        {abierto && <span className="font-bold text-lg">PreventTrack</span>}
+        {abierto && <span className="font-bold text-lg">Preventrack</span>}
         <button
           type="button"
           onClick={() => setAbierto(!abierto)}
