@@ -7,7 +7,8 @@ const emptyForm = {
   descripcion: '',
   categoria_id: '',
   precio_venta: '',
-  costo: '',
+  precio_2: '',
+  precio_3: '',
   stock: '',
   estado: 'activo',
 }
@@ -55,7 +56,8 @@ export default function Productos() {
       descripcion: p.descripcion ?? '',
       categoria_id: p.categoria_id ?? '',
       precio_venta: p.precio_venta ?? '',
-      costo: p.costo ?? '',
+      precio_2: p.precio_2 ?? '',
+      precio_3: p.precio_3 ?? '',
       stock: p.stock ?? '',
       estado: p.estado ?? 'activo',
     })
@@ -71,7 +73,12 @@ export default function Productos() {
 
     const fd = new FormData()
     Object.entries(form).forEach(([key, value]) => {
-      if (value !== '' && value !== null) fd.append(key, value)
+      if (value !== '' && value !== null) {
+        fd.append(key, value)
+      } else if (editingId && (key === 'precio_2' || key === 'precio_3')) {
+        // al editar, un campo vacío borra ese precio opcional
+        fd.append(key, '')
+      }
     })
     if (imagenFile) fd.append('imagen', imagenFile)
 
@@ -128,8 +135,9 @@ export default function Productos() {
               <th className="px-4 py-3">Código</th>
               <th className="px-4 py-3">Nombre</th>
               <th className="px-4 py-3">Categoría</th>
-              <th className="px-4 py-3">Precio</th>
-              <th className="px-4 py-3">Costo</th>
+              <th className="px-4 py-3">Precio 1</th>
+              <th className="px-4 py-3">Precio 2</th>
+              <th className="px-4 py-3">Precio 3</th>
               <th className="px-4 py-3">Stock</th>
               <th className="px-4 py-3">Estado</th>
               <th className="px-4 py-3"></th>
@@ -138,7 +146,7 @@ export default function Productos() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={9} className="px-4 py-6 text-center text-neutral-400">
+                <td colSpan={10} className="px-4 py-6 text-center text-neutral-400">
                   Cargando...
                 </td>
               </tr>
@@ -162,8 +170,29 @@ export default function Productos() {
                   <td className="px-4 py-3">{p.nombre}</td>
                   <td className="px-4 py-3">{p.categoria?.nombre || '—'}</td>
                   <td className="px-4 py-3">${p.precio_venta}</td>
-                  <td className="px-4 py-3">${p.costo}</td>
-                  <td className="px-4 py-3">{p.stock ?? 0}</td>
+                  <td className="px-4 py-3">{p.precio_2 != null ? `$${p.precio_2}` : '—'}</td>
+                  <td className="px-4 py-3">{p.precio_3 != null ? `$${p.precio_3}` : '—'}</td>
+                  <td className="px-4 py-3">
+                    {(() => {
+                      const stock = Number(p.stock ?? 0)
+                      const nivel =
+                        stock <= 20
+                          ? { clase: 'bg-red-100 text-red-700', texto: '⚠ Se va a acabar' }
+                          : stock < 50
+                            ? { clase: 'bg-orange-100 text-orange-700', texto: 'Quedan pocos' }
+                            : { clase: 'bg-green-100 text-green-700', texto: 'Disponible' }
+                      return (
+                        <div className="flex flex-col items-start gap-1">
+                          <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold ${nivel.clase}`}>
+                            {stock}
+                          </span>
+                          <span className={`text-xs font-medium ${nivel.clase.split(' ')[1]}`}>
+                            {nivel.texto}
+                          </span>
+                        </div>
+                      )
+                    })()}
+                  </td>
                   <td className="px-4 py-3">
                     <span
                       className={`inline-block px-2 py-1 rounded-full text-xs font-semibold capitalize ${
@@ -193,7 +222,7 @@ export default function Productos() {
               ))
             ) : (
               <tr>
-                <td colSpan={9} className="px-4 py-6 text-center text-neutral-400">
+                <td colSpan={10} className="px-4 py-6 text-center text-neutral-400">
                   No hay productos registrados.
                 </td>
               </tr>
@@ -294,12 +323,13 @@ export default function Productos() {
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Precio venta</label>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Precio 1</label>
                   <input
                     type="number"
                     step="0.01"
+                    min="0"
                     value={form.precio_venta}
                     onChange={(e) => setForm({ ...form, precio_venta: e.target.value })}
                     className="w-full rounded-lg border border-neutral-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary"
@@ -307,17 +337,31 @@ export default function Productos() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Costo</label>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Precio 2</label>
                   <input
                     type="number"
                     step="0.01"
-                    value={form.costo}
-                    onChange={(e) => setForm({ ...form, costo: e.target.value })}
+                    min="0"
+                    value={form.precio_2}
+                    onChange={(e) => setForm({ ...form, precio_2: e.target.value })}
                     className="w-full rounded-lg border border-neutral-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary"
-                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Precio 3</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={form.precio_3}
+                    onChange={(e) => setForm({ ...form, precio_3: e.target.value })}
+                    className="w-full rounded-lg border border-neutral-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-secondary"
                   />
                 </div>
               </div>
+              <p className="text-xs text-neutral-400 -mt-1">
+                Precio 2 y Precio 3 son opcionales. Si un producto no los tiene, se usa el Precio 1.
+              </p>
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-1">Stock</label>
                 <input

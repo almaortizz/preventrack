@@ -167,7 +167,7 @@ export default function Ventas() {
 
   function abrirNuevo() {
     setForm(emptyForm)
-    setItems([{ producto_id: '', cantidad: 1 }])
+    setItems([{ producto_id: '', cantidad: 1, tipo_precio: 1 }])
     setNuevaDireccion('')
     setFormError('')
     setShowForm(true)
@@ -180,18 +180,26 @@ export default function Ventas() {
   }
 
   function agregarItem() {
-    setItems((prev) => [...prev, { producto_id: '', cantidad: 1 }])
+    setItems((prev) => [...prev, { producto_id: '', cantidad: 1, tipo_precio: 1 }])
   }
 
   function quitarItem(index) {
     setItems((prev) => prev.filter((_, i) => i !== index))
   }
 
+  // Precio del producto según el tipo elegido (1, 2 o 3). Si no tiene ese
+  // precio definido, se usa el Precio 1.
+  function precioDe(p, tipo) {
+    const t = Number(tipo)
+    const valor = t === 2 ? p.precio_2 : t === 3 ? p.precio_3 : p.precio_venta
+    return Number(valor ?? p.precio_venta)
+  }
+
   function totalEstimado() {
     return items.reduce((acc, it) => {
       const p = productos.find((p) => p.id === Number(it.producto_id))
       if (!p) return acc
-      return acc + Number(p.precio_venta) * Number(it.cantidad || 0)
+      return acc + precioDe(p, it.tipo_precio) * Number(it.cantidad || 0)
     }, 0)
   }
 
@@ -225,6 +233,7 @@ export default function Ventas() {
       .map((it) => ({
         producto_id: Number(it.producto_id),
         cantidad: Number(it.cantidad),
+        tipo_precio: Number(it.tipo_precio) || 1,
       }))
 
     if (!form.domicilio_id) {
@@ -641,9 +650,24 @@ export default function Ventas() {
                         <option value="">Producto</option>
                         {productos.map((p) => (
                           <option key={p.id} value={p.id}>
-                            {p.nombre} (${Number(p.precio_venta).toFixed(2)})
+                            {p.nombre}
                           </option>
                         ))}
+                      </select>
+                      <select
+                        value={it.tipo_precio ?? 1}
+                        onChange={(e) => actualizarItem(index, 'tipo_precio', e.target.value)}
+                        className="w-36 rounded-lg border border-neutral-200 px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
+                        title="Precio a usar"
+                      >
+                        {[1, 2, 3].map((n) => {
+                          const p = productos.find((x) => x.id === Number(it.producto_id))
+                          return (
+                            <option key={n} value={n}>
+                              {p ? `P${n} $${precioDe(p, n).toFixed(2)}` : `Precio ${n}`}
+                            </option>
+                          )
+                        })}
                       </select>
                       <input
                         type="number"

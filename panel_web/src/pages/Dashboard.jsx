@@ -100,7 +100,9 @@ const COLUMNAS_CLIENTES = [
 const COLUMNAS_PRODUCTOS = [
   { t: 'Código', v: (p) => p.codigo },
   { t: 'Producto', v: (p) => p.nombre },
-  { t: 'Precio', v: (p) => `$${p.precio_venta}` },
+  { t: 'Precio 1', v: (p) => `$${p.precio_venta}` },
+  { t: 'Precio 2', v: (p) => (p.precio_2 != null ? `$${p.precio_2}` : '—') },
+  { t: 'Precio 3', v: (p) => (p.precio_3 != null ? `$${p.precio_3}` : '—') },
   { t: 'Stock', v: (p) => p.stock ?? '—' },
 ]
 

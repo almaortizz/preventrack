@@ -78,6 +78,8 @@ class VentaController extends Controller
             'productos' => 'required|array|min:1',
             'productos.*.producto_id' => 'required|exists:productos,id',
             'productos.*.cantidad' => 'required|integer|min:1',
+            // Precio elegido para ese producto: 1, 2 o 3 (por defecto 1)
+            'productos.*.tipo_precio' => 'nullable|integer|in:1,2,3',
             'detalle_ruta_id' => 'nullable|integer',
             'precision' => 'nullable|numeric|min:0',
             // Folio generado en el celular: serie del preventista + año + consecutivo
@@ -111,13 +113,14 @@ class VentaController extends Controller
 
             foreach ($datos['productos'] as $item) {
                 $producto = Producto::findOrFail($item['producto_id']);
-                $subtotal = $producto->precio_venta * $item['cantidad'];
+                $precio = $producto->precioSegunTipo($item['tipo_precio'] ?? 1);
+                $subtotal = $precio * $item['cantidad'];
                 $total += $subtotal;
 
                 $detalles[] = [
                     'producto_id' => $producto->id,
                     'cantidad' => $item['cantidad'],
-                    'precio_unitario' => $producto->precio_venta,
+                    'precio_unitario' => $precio,
                     'subtotal' => $subtotal,
                 ];
             }

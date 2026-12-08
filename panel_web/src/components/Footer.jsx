@@ -179,7 +179,7 @@ function Datos() {
       </Seccion>
 
       <Seccion titulo="5. Productos">
-        <Lista items={['Código, nombre, precio, costo, stock, categoría e imagen']} />
+        <Lista items={['Código, nombre, precios (Precio 1, 2 y 3), stock, categoría e imagen']} />
       </Seccion>
     </>
   )
