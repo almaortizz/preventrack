@@ -36,91 +36,126 @@ function Punto({ n, titulo, children }) {
   )
 }
 
-// Mismo texto que el Aviso de Privacidad de la app móvil.
+// Mismo texto que el Aviso de privacidad de la app móvil (legal_screen.dart).
 function Aviso() {
   return (
     <>
-      <h3 className="font-bold text-neutral-800">Aviso de Privacidad PreventTrack</h3>
+      <h3 className="font-bold text-neutral-800">Aviso de privacidad de Preventrack</h3>
       <p>
-        Para PreventTrack, la seguridad de sus datos es nuestra prioridad. Este aviso describe
-        cómo recopilamos, usamos y protegemos su información personal en el contexto de nuestras
-        operaciones de logística y distribución.
+        <b>Responsable.</b> Distribuidora Bella Luz, con domicilio en Calle 95 Oriente #1015-2,
+        Colonia Granjas Ejidales San Isidro, Puebla, Pue., es responsable del tratamiento de los
+        datos personales que se recaban mediante la aplicación móvil y el panel web Preventrack,
+        conforme a la Ley Federal de Protección de Datos Personales en Posesión de los
+        Particulares, publicada en el Diario Oficial de la Federación el 20 de marzo de 2025.
       </p>
-      <Punto n="1" titulo="Recopilación de Datos">
-        Recopilamos información necesaria para la gestión de rutas, identificación de clientes y
-        procesamiento de pedidos, incluyendo ubicación en tiempo real para optimización de
-        entregas.
-      </Punto>
-      <Punto n="2" titulo="Uso de la Información">
-        Los datos se utilizan exclusivamente para mejorar la eficiencia operativa, asegurar la
-        trazabilidad de los productos y facilitar la comunicación entre los agentes de campo y la
-        administración.
-      </Punto>
-      <Punto n="3" titulo="Protección de Datos">
-        Implementamos protocolos de cifrado de grado empresarial y controles de acceso estrictos
-        para garantizar que su información esté protegida contra accesos no autorizados.
-      </Punto>
-      <Punto n="4" titulo="Datos Personales Recabados">
-        Nombre completo, número de teléfono, nombre de usuario y contraseña, datos de
-        geolocalización durante el uso de la aplicación, información de jornada laboral.
-      </Punto>
-      <Punto n="5" titulo="Derechos ARCO">
-        Usted tiene derecho a Acceder, Rectificar, Cancelar u Oponerse al tratamiento de sus datos
-        personales contactando al administrador del sistema.
-      </Punto>
-      <Punto n="6" titulo="Modificaciones">
-        Nos reservamos el derecho de modificar este aviso de privacidad. Cualquier cambio será
-        notificado a través de la aplicación.
-      </Punto>
-      <p className="text-neutral-500">Fecha de última actualización: Julio 2026.</p>
+      <Seccion titulo="1. Datos personales que se recaban">
+        <Lista
+          items={[
+            'De los usuarios (preventistas y administradores): nombre y apellidos, edad, teléfono, dirección, nombre de usuario y contraseña (guardada cifrada), información de la jornada laboral y datos de ubicación.',
+            'De los clientes: nombre del negocio, propietario, razón social y RFC (si aplica), teléfono, zona, y dirección y ubicación de cada domicilio.',
+          ]}
+        />
+      </Seccion>
+      <Seccion titulo="2. Ubicación del preventista">
+        <p>
+          Mientras la jornada laboral está iniciada, la aplicación envía la ubicación del celular
+          cada 90 segundos; en el servidor solo se conserva la última ubicación recibida. También
+          se registra la ubicación al iniciar y terminar la jornada, al levantar pedidos y al
+          registrar visitas y entregas. Fuera de la jornada, la aplicación no envía la ubicación y
+          no funciona en segundo plano.
+        </p>
+      </Seccion>
+      <Seccion titulo="3. Finalidades">
+        <p>
+          Los datos se utilizan para: gestionar clientes, rutas, pedidos y entregas; registrar la
+          jornada laboral; mostrar al administrador la ubicación de los preventistas durante la
+          jornada; calcular la distancia entre el lugar del registro y el domicilio del cliente;
+          prevenir registros irregulares; calcular cuotas y comisiones, y enviar al cliente el
+          ticket de su pedido por WhatsApp o impreso. Todas estas finalidades son necesarias para
+          la operación del sistema. Los datos no se utilizan con fines publicitarios ni de
+          mercadotecnia.
+        </p>
+      </Seccion>
+      <Seccion titulo="4. Servicios de terceros">
+        <p>
+          Los datos se almacenan en un servidor de Oracle Cloud ubicado en México. Para mostrar
+          mapas, buscar direcciones y trazar rutas, la aplicación envía coordenadas o direcciones
+          a los servicios de OpenStreetMap, Nominatim y OSRM, sin datos que identifiquen a la
+          persona. El envío de tickets por WhatsApp se realiza desde el celular del preventista.
+          No se venden ni se transfieren datos personales a otras personas.
+        </p>
+      </Seccion>
+      <Seccion titulo="5. Medidas de seguridad">
+        <p>
+          La comunicación entre la aplicación, el panel y el servidor se realiza mediante una
+          conexión cifrada (HTTPS); las contraseñas se guardan cifradas, y cada usuario solo
+          accede a las funciones y datos que corresponden a su rol.
+        </p>
+      </Seccion>
+      <Seccion titulo="6. Derechos ARCO">
+        <p>
+          Usted puede acceder a sus datos, rectificarlos, cancelarlos u oponerse a su tratamiento,
+          así como revocar su consentimiento, mediante una solicitud al correo
+          angelo13467@gmail.com.
+        </p>
+      </Seccion>
+      <Seccion titulo="7. Cambios al aviso">
+        <p>
+          Cualquier cambio a este aviso se dará a conocer en la aplicación y en el panel web.
+        </p>
+      </Seccion>
+      <p className="text-neutral-500">Fecha de última actualización: diciembre de 2026.</p>
     </>
   )
 }
 
-// Mismo texto que los Términos y Condiciones de la app móvil.
+// Mismo texto que los Términos y condiciones de la app móvil (legal_screen.dart).
 function Terminos() {
   return (
     <>
-      <h3 className="font-bold text-neutral-800">Términos y Condiciones de Uso</h3>
+      <h3 className="font-bold text-neutral-800">Términos y condiciones de uso</h3>
       <p>
-        Al utilizar PreventTrack, usted acepta los siguientes términos y condiciones:
+        Al utilizar Preventrack, usted acepta los siguientes términos y condiciones. En este
+        documento, "la Empresa" se refiere a Distribuidora Bella Luz.
       </p>
-      <Punto n="1" titulo="Uso de la Aplicación">
-        PreventTrack es un sistema de preventa y distribución comercial diseñado para uso
-        exclusivo del personal autorizado por la Empresa.
+      <Punto n="1" titulo="Uso de la aplicación">
+        Preventrack es un sistema de preventa y distribución comercial para uso exclusivo del
+        personal autorizado por la Empresa.
       </Punto>
-      <Punto n="2" titulo="Cuenta de Usuario">
-        Cada usuario recibe credenciales únicas de acceso. Es responsabilidad del usuario
-        mantener la confidencialidad de sus credenciales. No está permitido compartir cuentas de
-        usuario. La Empresa puede bloquear o eliminar cuentas en cualquier momento.
+      <Punto n="2" titulo="Cuenta de usuario">
+        Cada usuario recibe credenciales únicas de acceso y es responsable de mantenerlas en
+        confidencialidad. No está permitido compartir cuentas. La Empresa puede bloquear una
+        cuenta en cualquier momento; al hacerlo, se cierran las sesiones activas.
       </Punto>
-      <Punto n="3" titulo="Obligaciones del Usuario">
-        Utilizar la aplicación únicamente para fines laborales autorizados. Mantener actualizada
-        su información personal. Reportar cualquier uso no autorizado de su cuenta. No intentar
-        acceder a funciones o datos no autorizados para su rol.
+      <Punto n="3" titulo="Obligaciones del usuario">
+        Utilizar la aplicación únicamente para fines laborales autorizados, mantener actualizada
+        su información, reportar cualquier uso no autorizado de su cuenta y no intentar acceder a
+        funciones o datos que no correspondan a su rol.
       </Punto>
-      <Punto n="4" titulo="Geolocalización">
-        La aplicación registra su ubicación al momento de crear pedidos. Esta información se
-        utiliza para verificar y optimizar las operaciones. El registro de ubicación es un
-        requisito operativo del sistema.
+      <Punto n="4" titulo="Ubicación">
+        La aplicación registra la ubicación del celular cada 90 segundos mientras la jornada
+        laboral está iniciada, así como al iniciar y terminar la jornada, al levantar pedidos y al
+        registrar visitas y entregas. El registro de la ubicación es un requisito para operar el
+        sistema. Los detalles se describen en el aviso de privacidad.
       </Punto>
-      <Punto n="5" titulo="Propiedad Intelectual">
-        Todo el contenido, diseño y funcionalidad de PreventTrack es propiedad de la Empresa.
-        Queda prohibida su reproducción total o parcial.
+      <Punto n="5" titulo="Uso del sistema">
+        Queda prohibido copiar, modificar o distribuir la aplicación o su contenido sin
+        autorización de la Empresa.
       </Punto>
-      <Punto n="6" titulo="Limitación de Responsabilidad">
-        La Empresa no será responsable por interrupciones del servicio, pérdida de datos por
-        fallos técnicos, o uso indebido de la aplicación por parte del usuario.
+      <Punto n="6" titulo="Limitación de responsabilidad">
+        La Empresa no será responsable por interrupciones del servicio, pérdida de datos por fallas
+        técnicas o uso indebido de la aplicación por parte del usuario.
       </Punto>
-      <Punto n="7" titulo="Jornada Laboral">
-        El registro de jornada laboral a través de la aplicación tiene validez como control de
-        asistencia. El usuario es responsable de registrar correctamente sus horarios.
+      <Punto n="7" titulo="Jornada laboral">
+        El registro de la jornada en la aplicación tiene validez como control de asistencia, y el
+        usuario es responsable de registrar correctamente su inicio y fin. Si una jornada no se
+        finaliza, el sistema la cierra automáticamente a las 9 horas de iniciada.
       </Punto>
       <Punto n="8" titulo="Modificaciones">
-        La Empresa se reserva el derecho de modificar estos términos en cualquier momento. Los
-        cambios entrarán en vigor al ser publicados en la aplicación.
+        La Empresa puede modificar estos términos; los cambios entrarán en vigor al publicarse en
+        la aplicación.
       </Punto>
-      <p className="text-neutral-500">Fecha de última actualización: Julio 2026.</p>
+      <p className="text-neutral-500">Fecha de última actualización: diciembre de 2026.</p>
     </>
   )
 }
@@ -128,7 +163,7 @@ function Terminos() {
 function Datos() {
   return (
     <>
-      <p>Esta es la información que PreventTrack guarda para funcionar.</p>
+      <p>Esta es la información que Preventrack guarda para funcionar.</p>
 
       <Seccion titulo="1. Usuarios (administradores y preventistas)">
         <Lista
@@ -171,8 +206,9 @@ function Datos() {
       <Seccion titulo="4. Ubicación del preventista">
         <Lista
           items={[
-            'Ubicación al iniciar la jornada',
-            'Ubicación en vivo, cada 90 segundos, solo mientras la jornada está activa',
+            'Ubicación al iniciar y al terminar la jornada',
+            'Ubicación en vivo, cada 90 segundos, solo mientras la jornada está activa; en el servidor solo se conserva la última ubicación recibida',
+            'Ubicación al registrar pedidos, visitas y entregas',
             'Hora de inicio y fin de la jornada',
           ]}
         />
@@ -193,7 +229,7 @@ export default function Footer() {
     <>
       <footer className="text-center py-5">
         <span className="inline-block border-t border-neutral-300 pt-3 px-2 text-sm text-neutral-500">
-          © 2026 Sistema Web PreventTrack ·{' '}
+          © 2026 Sistema Web Preventrack ·{' '}
           <button
             type="button"
             onClick={() => setActiva('aviso')}

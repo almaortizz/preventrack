@@ -8,6 +8,7 @@ import '../services/database_service.dart';
 import '../services/folio_service.dart';
 import '../services/ubicacion_service.dart';
 import 'catalogo_productos_screen.dart';
+import '../utils/datos_ticket.dart';
 
 class ResumenPedidoScreen extends StatefulWidget {
   final Map<String, dynamic> cliente;
@@ -37,6 +38,20 @@ class _ResumenPedidoScreenState extends State<ResumenPedidoScreen> {
   late Map<int, Map<String, dynamic>> _carrito;
   bool _isLoading = false;
   double _descuento = 0;
+
+  // Día de entrega: por defecto el siguiente día hábil (sin domingos)
+  late DateTime _fechaEntrega = siguienteDiaHabil(DateTime.now());
+
+  // Próximos 6 días hábiles para elegir la entrega
+  List<DateTime> get _diasEntrega {
+    final dias = <DateTime>[];
+    var dia = DateTime.now();
+    while (dias.length < 6) {
+      dia = siguienteDiaHabil(dia);
+      dias.add(dia);
+    }
+    return dias;
+  }
 
   @override
   void initState() {
@@ -143,6 +158,7 @@ class _ResumenPedidoScreenState extends State<ResumenPedidoScreen> {
       'longitud_registro': posicion?.longitude,
       'precision': posicion?.accuracy,
       'detalle_ruta_id': widget.detalleRutaId,
+      'fecha_entrega_programada': fechaParaApi(_fechaEntrega),
       // Solo los usa la app (avisos si la API rechaza el pedido)
       'cliente_nombre_local': widget.cliente['nombre_negocio'],
       'total_local': _total,
@@ -220,6 +236,7 @@ class _ResumenPedidoScreenState extends State<ResumenPedidoScreen> {
       'total': _total.toStringAsFixed(2),
       'descuento': _descuento.toStringAsFixed(2),
       'created_at': fecha.toUtc().toIso8601String(),
+      'fecha_entrega_programada': fechaParaApi(_fechaEntrega),
       'domicilio': {'id': domicilioId, 'cliente': widget.cliente},
       'detalle': _carrito.values.map((item) {
         final precio =
@@ -317,6 +334,55 @@ class _ResumenPedidoScreenState extends State<ResumenPedidoScreen> {
                           (entry) => _buildItemCard(entry.key, entry.value),
                         ),
 
+                        const SizedBox(height: 16),
+
+                        // Día de entrega (aparece en el ticket)
+                        const Text(
+                          'ENTREGA PROGRAMADA',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _diasEntrega.map((dia) {
+                            final elegido =
+                                fechaParaApi(dia) ==
+                                fechaParaApi(_fechaEntrega);
+                            // "Mié 02/12"
+                            final texto = textoFechaEntrega(fechaParaApi(dia))!;
+                            final corto =
+                                '${texto.substring(0, 3)} ${texto.split(' ').last.substring(0, 5)}';
+                            return ChoiceChip(
+                              label: Text(corto),
+                              selected: elegido,
+                              onSelected: (_) =>
+                                  setState(() => _fechaEntrega = dia),
+                              selectedColor: AppColors.primary,
+                              labelStyle: TextStyle(
+                                fontSize: 13,
+                                color: elegido
+                                    ? AppColors.white
+                                    : AppColors.textPrimary,
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Se entregará el ${textoFechaEntrega(fechaParaApi(_fechaEntrega))}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textPrimary.withValues(
+                              alpha: 0.55,
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 16),
 
                         // Notas

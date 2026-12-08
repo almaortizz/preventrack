@@ -34,6 +34,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
+  sqflite_common_ffi: ^2.4.7
 
 flutter:
   uses-material-design: true
@@ -50,7 +51,8 @@ flutter_launcher_icons:
   # Android moderno: ícono adaptable (el celular lo recorta en círculo/cuadro)
   adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: "assets/images/logo.png"
-  adaptive_icon_foreground_inset: 16
+  # Margen alrededor del logo (%): 26 = logo completo con borde blanco
+  adaptive_icon_foreground_inset: 26
   # iOS no permite transparencia: se rellena con blanco
   remove_alpha_ios: true
   background_color_ios: "#FFFFFF"

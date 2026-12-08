@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 import 'database_service.dart';
 import 'jornada_service.dart';
+import 'trayecto_service.dart';
 
 class AuthService {
   // Login: envía usuario y password, guarda el token
@@ -69,6 +70,7 @@ class AuthService {
     if (anterior != nuevo) {
       await DatabaseService.limpiarDatosDelUsuarioAnterior();
       await JornadaService.borrarDatosLocales();
+      await TrayectoService.borrarTodos();
     }
     await prefs.setInt(_claveUltimoUsuario, nuevo);
   }

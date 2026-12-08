@@ -96,6 +96,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('ventas/{venta}', [VentaController::class, 'update']);
         Route::post('ventas/{venta}/asignar-entrega', [VentaController::class, 'asignarEntrega']);
         Route::post('ventas/{venta}/cancelar', [VentaController::class, 'cancelar']);
+        Route::post('ventas/{venta}/fecha-entrega', [VentaController::class, 'cambiarFechaEntrega']);
         Route::get('ventas/{venta}/remision', [\App\Http\Controllers\RemisionController::class, 'generar']);
         Route::get('ventas/{venta}/remision-excel', [\App\Http\Controllers\RemisionController::class, 'excel']);
 

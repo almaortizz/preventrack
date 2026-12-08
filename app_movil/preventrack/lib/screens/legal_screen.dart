@@ -46,7 +46,7 @@ class _LegalScreenState extends State<LegalScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Error al aceptar terminos. Intenta de nuevo.'),
+            content: Text('Error al aceptar los términos. Intenta de nuevo.'),
           ),
         );
       }
@@ -55,58 +55,92 @@ class _LegalScreenState extends State<LegalScreen>
     setState(() => _isLoading = false);
   }
 
+  // Mismo texto que el panel web (panel_web/src/components/Footer.jsx)
   String get _avisoPrivacidad {
-    return "Aviso de Privacidad Preventrack\n\n"
-        "Para Preventrack, la seguridad de sus datos es nuestra prioridad. "
-        "Este aviso describe como recopilamos, usamos y protegemos su informacion "
-        "personal en el contexto de nuestras operaciones de logistica y distribucion.\n\n"
-        "1. Recopilacion de Datos: Recopilamos informacion necesaria para la gestion "
-        "de rutas, identificacion de clientes y procesamiento de pedidos, incluyendo "
-        "ubicacion en tiempo real para optimizacion de entregas.\n\n"
-        "2. Uso de la Informacion: Los datos se utilizan exclusivamente para mejorar "
-        "la eficiencia operativa, asegurar la trazabilidad de los productos y facilitar "
-        "la comunicacion entre los agentes de campo y la administracion.\n\n"
-        "3. Proteccion de Datos: Implementamos protocolos de cifrado de grado empresarial "
-        "y controles de acceso estrictos para garantizar que su informacion este protegida "
-        "contra accesos no autorizados.\n\n"
-        "4. Datos Personales Recabados: Nombre completo, numero de telefono, nombre de "
-        "usuario y contrasena, datos de geolocalizacion durante el uso de la aplicacion, "
-        "informacion de jornada laboral.\n\n"
-        "5. Derechos ARCO: Usted tiene derecho a Acceder, Rectificar, Cancelar u Oponerse "
-        "al tratamiento de sus datos personales contactando al administrador del sistema.\n\n"
-        "6. Modificaciones: Nos reservamos el derecho de modificar este aviso de privacidad. "
-        "Cualquier cambio sera notificado a traves de la aplicacion.\n\n"
-        "Fecha de ultima actualizacion: Julio 2026.";
+    return 'Aviso de privacidad de Preventrack\n\n'
+        'Responsable. Distribuidora Bella Luz, con domicilio en Calle 95 Oriente '
+        '#1015-2, Colonia Granjas Ejidales San Isidro, Puebla, Pue., es responsable '
+        'del tratamiento de los datos personales que se recaban mediante la '
+        'aplicación móvil y el panel web Preventrack, conforme a la Ley Federal de '
+        'Protección de Datos Personales en Posesión de los Particulares, publicada '
+        'en el Diario Oficial de la Federación el 20 de marzo de 2025.\n\n'
+        '1. Datos personales que se recaban\n'
+        '• De los usuarios (preventistas y administradores): nombre y apellidos, '
+        'edad, teléfono, dirección, nombre de usuario y contraseña (guardada '
+        'cifrada), información de la jornada laboral y datos de ubicación.\n'
+        '• De los clientes: nombre del negocio, propietario, razón social y RFC '
+        '(si aplica), teléfono, zona, y dirección y ubicación de cada domicilio.\n\n'
+        '2. Ubicación del preventista\n'
+        'Mientras la jornada laboral está iniciada, la aplicación envía la '
+        'ubicación del celular cada 90 segundos; en el servidor solo se conserva '
+        'la última ubicación recibida. También se registra la ubicación al iniciar '
+        'y terminar la jornada, al levantar pedidos y al registrar visitas y '
+        'entregas. Fuera de la jornada, la aplicación no envía la ubicación y no '
+        'funciona en segundo plano.\n\n'
+        '3. Finalidades\n'
+        'Los datos se utilizan para: gestionar clientes, rutas, pedidos y '
+        'entregas; registrar la jornada laboral; mostrar al administrador la '
+        'ubicación de los preventistas durante la jornada; calcular la distancia '
+        'entre el lugar del registro y el domicilio del cliente; prevenir '
+        'registros irregulares; calcular cuotas y comisiones, y enviar al cliente '
+        'el ticket de su pedido por WhatsApp o impreso. Todas estas finalidades '
+        'son necesarias para la operación del sistema. Los datos no se utilizan '
+        'con fines publicitarios ni de mercadotecnia.\n\n'
+        '4. Servicios de terceros\n'
+        'Los datos se almacenan en un servidor de Oracle Cloud ubicado en México. '
+        'Para mostrar mapas, buscar direcciones y trazar rutas, la aplicación '
+        'envía coordenadas o direcciones a los servicios de OpenStreetMap, '
+        'Nominatim y OSRM, sin datos que identifiquen a la persona. El envío de '
+        'tickets por WhatsApp se realiza desde el celular del preventista. No se '
+        'venden ni se transfieren datos personales a otras personas.\n\n'
+        '5. Medidas de seguridad\n'
+        'La comunicación entre la aplicación, el panel y el servidor se realiza '
+        'mediante una conexión cifrada (HTTPS); las contraseñas se guardan '
+        'cifradas, y cada usuario solo accede a las funciones y datos que '
+        'corresponden a su rol.\n\n'
+        '6. Derechos ARCO\n'
+        'Usted puede acceder a sus datos, rectificarlos, cancelarlos u oponerse a '
+        'su tratamiento, así como revocar su consentimiento, mediante una '
+        'solicitud al correo angelo13467@gmail.com.\n\n'
+        '7. Cambios al aviso\n'
+        'Cualquier cambio a este aviso se dará a conocer en la aplicación y en el '
+        'panel web.\n\n'
+        'Fecha de última actualización: diciembre de 2026.';
   }
 
   String get _terminosCondiciones {
-    return "Terminos y Condiciones de Uso\n\n"
-        "Al utilizar la aplicacion Preventrack, usted acepta los siguientes "
-        "terminos y condiciones:\n\n"
-        "1. Uso de la Aplicacion: Preventrack es un sistema de preventa y distribucion "
-        "comercial disenado para uso exclusivo del personal autorizado por la Empresa.\n\n"
-        "2. Cuenta de Usuario: Cada usuario recibe credenciales unicas de acceso. "
-        "Es responsabilidad del usuario mantener la confidencialidad de sus credenciales. "
-        "No esta permitido compartir cuentas de usuario. La Empresa puede bloquear o "
-        "eliminar cuentas en cualquier momento.\n\n"
-        "3. Obligaciones del Usuario: Utilizar la aplicacion unicamente para fines "
-        "laborales autorizados. Mantener actualizada su informacion personal. Reportar "
-        "cualquier uso no autorizado de su cuenta. No intentar acceder a funciones o "
-        "datos no autorizados para su rol.\n\n"
-        "4. Geolocalizacion: La aplicacion registra su ubicacion al momento de crear "
-        "pedidos. Esta informacion se utiliza para verificar y optimizar las operaciones. "
-        "El registro de ubicacion es un requisito operativo del sistema.\n\n"
-        "5. Propiedad Intelectual: Todo el contenido, diseno y funcionalidad de Preventrack "
-        "es propiedad de la Empresa. Queda prohibida su reproduccion total o parcial.\n\n"
-        "6. Limitacion de Responsabilidad: La Empresa no sera responsable por interrupciones "
-        "del servicio, perdida de datos por fallos tecnicos, o uso indebido de la aplicacion "
-        "por parte del usuario.\n\n"
-        "7. Jornada Laboral: El registro de jornada laboral a traves de la aplicacion tiene "
-        "validez como control de asistencia. El usuario es responsable de registrar "
-        "correctamente sus horarios.\n\n"
-        "8. Modificaciones: La Empresa se reserva el derecho de modificar estos terminos "
-        "en cualquier momento. Los cambios entraran en vigor al ser publicados en la aplicacion.\n\n"
-        "Fecha de ultima actualizacion: Julio 2026.";
+    return 'Términos y condiciones de uso\n\n'
+        'Al utilizar Preventrack, usted acepta los siguientes términos y '
+        'condiciones. En este documento, "la Empresa" se refiere a Distribuidora '
+        'Bella Luz.\n\n'
+        '1. Uso de la aplicación. Preventrack es un sistema de preventa y '
+        'distribución comercial para uso exclusivo del personal autorizado por la '
+        'Empresa.\n\n'
+        '2. Cuenta de usuario. Cada usuario recibe credenciales únicas de acceso y '
+        'es responsable de mantenerlas en confidencialidad. No está permitido '
+        'compartir cuentas. La Empresa puede bloquear una cuenta en cualquier '
+        'momento; al hacerlo, se cierran las sesiones activas.\n\n'
+        '3. Obligaciones del usuario. Utilizar la aplicación únicamente para fines '
+        'laborales autorizados, mantener actualizada su información, reportar '
+        'cualquier uso no autorizado de su cuenta y no intentar acceder a '
+        'funciones o datos que no correspondan a su rol.\n\n'
+        '4. Ubicación. La aplicación registra la ubicación del celular cada 90 '
+        'segundos mientras la jornada laboral está iniciada, así como al iniciar '
+        'y terminar la jornada, al levantar pedidos y al registrar visitas y '
+        'entregas. El registro de la ubicación es un requisito para operar el '
+        'sistema. Los detalles se describen en el aviso de privacidad.\n\n'
+        '5. Uso del sistema. Queda prohibido copiar, modificar o distribuir la '
+        'aplicación o su contenido sin autorización de la Empresa.\n\n'
+        '6. Limitación de responsabilidad. La Empresa no será responsable por '
+        'interrupciones del servicio, pérdida de datos por fallas técnicas o uso '
+        'indebido de la aplicación por parte del usuario.\n\n'
+        '7. Jornada laboral. El registro de la jornada en la aplicación tiene '
+        'validez como control de asistencia, y el usuario es responsable de '
+        'registrar correctamente su inicio y fin. Si una jornada no se finaliza, '
+        'el sistema la cierra automáticamente a las 9 horas de iniciada.\n\n'
+        '8. Modificaciones. La Empresa puede modificar estos términos; los '
+        'cambios entrarán en vigor al publicarse en la aplicación.\n\n'
+        'Fecha de última actualización: diciembre de 2026.';
   }
 
   @override
@@ -179,7 +213,7 @@ class _LegalScreenState extends State<LegalScreen>
               indicatorWeight: 3,
               tabs: const [
                 Tab(text: 'Aviso de Privacidad'),
-                Tab(text: 'Terminos y Condiciones'),
+                Tab(text: 'Términos y Condiciones'),
               ],
             ),
           ),
@@ -231,7 +265,7 @@ class _LegalScreenState extends State<LegalScreen>
                       const SizedBox(width: 10),
                       const Expanded(
                         child: Text(
-                          'He leido y acepto el Aviso de Privacidad',
+                          'He leído y acepto el Aviso de Privacidad',
                           style: TextStyle(
                             fontSize: 13,
                             color: AppColors.textPrimary,
@@ -266,7 +300,7 @@ class _LegalScreenState extends State<LegalScreen>
                       const SizedBox(width: 10),
                       const Expanded(
                         child: Text(
-                          'He leido y acepto los Terminos y Condiciones',
+                          'He leído y acepto los Términos y Condiciones',
                           style: TextStyle(
                             fontSize: 13,
                             color: AppColors.textPrimary,

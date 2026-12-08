@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/app_theme.dart';
+import '../utils/datos_ticket.dart';
 
 // Envía el ticket del pedido como mensaje de texto por WhatsApp.
 // Abre directo el chat del cliente (si tiene teléfono registrado) con el
@@ -89,6 +90,8 @@ class WhatsappService {
       'Cliente: $clienteNombre',
       if (preventistaNombre != null && preventistaNombre.isNotEmpty)
         'Atendió: $preventistaNombre',
+      if (textoFechaEntrega(venta['fecha_entrega_programada']) != null)
+        '*Entrega: ${textoFechaEntrega(venta['fecha_entrega_programada'])}*',
       '',
       '*Productos*',
     ];

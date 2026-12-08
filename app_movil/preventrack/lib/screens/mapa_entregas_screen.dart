@@ -12,6 +12,7 @@ import '../widgets/aviso_jornada.dart';
 import '../services/api_service.dart';
 import '../services/database_service.dart';
 import '../services/jornada_service.dart';
+import '../widgets/capas_ubicacion.dart';
 
 class MapaEntregasScreen extends StatefulWidget {
   final List<dynamic> entregas;
@@ -29,7 +30,11 @@ class _MapaEntregasScreenState extends State<MapaEntregasScreen> {
   bool _rutaIniciada = false;
   LatLng? _ubicacionActual;
   Position? _ultimaPosicion; // Guarda precisión y hora de la última lectura GPS
-  StreamSubscription<Position>? _positionStream;
+
+  // Punto de ubicación, trayecto recorrido y "Seguirme" (desde que se abre)
+  late final SeguimientoUbicacion _seguimiento = SeguimientoUbicacion(
+    _mapController,
+  );
 
   late List<dynamic> _entregas;
   int _entregadas = 0;
@@ -46,12 +51,23 @@ class _MapaEntregasScreenState extends State<MapaEntregasScreen> {
     // Pueden venir entregadas sin conexión, en espera de sincronizar
     _entregadas = _entregas.where((e) => e['estado'] == 'entregado').length;
     _cargarRutaOSRM();
+    _seguimiento.addListener(_alMoverseElPreventista);
+    _seguimiento.iniciar();
   }
 
   @override
   void dispose() {
-    _positionStream?.cancel();
+    _seguimiento.removeListener(_alMoverseElPreventista);
+    _seguimiento.dispose();
     super.dispose();
+  }
+
+  void _alMoverseElPreventista() {
+    if (!mounted) return;
+    setState(() {
+      _ubicacionActual = _seguimiento.posicion;
+      if (_seguimiento.ultima != null) _ultimaPosicion = _seguimiento.ultima;
+    });
   }
 
   // ═══════════════════════════════════════════
@@ -183,6 +199,23 @@ class _MapaEntregasScreenState extends State<MapaEntregasScreen> {
     return resultado;
   }
 
+  // "Siguiente: parada 2 · 800 m en línea recta" (null si no quedan)
+  String? _textoSiguienteEntrega(List<Map<String, dynamic>> entregas) {
+    final paradas = <ParadaMapa>[
+      for (var i = 0; i < entregas.length; i++)
+        (
+          numero: i + 1,
+          punto: LatLng(
+            entregas[i]['lat'] as double,
+            entregas[i]['lng'] as double,
+          ),
+          pendiente: entregas[i]['estado'] == 'en_ruta',
+        ),
+    ];
+    final siguiente = siguienteParada(paradas, _seguimiento.posicion);
+    return siguiente == null ? null : textoSiguienteParada(siguiente);
+  }
+
   LatLng _getCentro(List<Map<String, dynamic>> entregas) {
     if (_rutaIniciada && _ubicacionActual != null) return _ubicacionActual!;
     if (entregas.isEmpty) return const LatLng(19.0414, -98.2063);
@@ -274,23 +307,9 @@ class _MapaEntregasScreenState extends State<MapaEntregasScreen> {
 
       _mapController.move(_ubicacionActual!, 15);
 
-      _positionStream =
-          Geolocator.getPositionStream(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.high,
-              distanceFilter: 10,
-            ),
-          ).listen((Position position) {
-            if (mounted) {
-              setState(() {
-                _ubicacionActual = LatLng(
-                  position.latitude,
-                  position.longitude,
-                );
-                _ultimaPosicion = position;
-              });
-            }
-          });
+      // Grabar el trayecto desde aquí y seguir al preventista
+      await _seguimiento.empezarGrabacion(position);
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -331,12 +350,9 @@ class _MapaEntregasScreenState extends State<MapaEntregasScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
-              _positionStream?.cancel();
-              setState(() {
-                _rutaIniciada = false;
-                _ubicacionActual = null;
-                _ultimaPosicion = null;
-              });
+              // Deja de grabar; el punto y el trayecto siguen en el mapa
+              _seguimiento.detenerGrabacion();
+              setState(() => _rutaIniciada = false);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Ruta de entregas finalizada'),
@@ -1030,116 +1046,126 @@ class _MapaEntregasScreenState extends State<MapaEntregasScreen> {
 
                   // Mapa
                   Expanded(
-                    child: FlutterMap(
-                      mapController: _mapController,
-                      options: MapOptions(
-                        initialCenter: _getCentro(entregasUbicadas),
-                        initialZoom: 13,
-                      ),
+                    child: Stack(
                       children: [
-                        TileLayer(
-                          urlTemplate:
-                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.preventrack.app',
-                        ),
-                        // Línea de ruta por calles (OSRM)
-                        if (_rutaCalles.isNotEmpty)
-                          PolylineLayer(
-                            polylines: [
-                              Polyline(
-                                points: _rutaCalles,
-                                strokeWidth: 4,
-                                color: AppColors.primary.withValues(alpha: 0.7),
-                              ),
-                            ],
+                        FlutterMap(
+                          mapController: _mapController,
+                          options: MapOptions(
+                            initialCenter: _getCentro(entregasUbicadas),
+                            initialZoom: 13,
+                            // Si mueve el mapa con el dedo, deja de seguirlo
+                            onPositionChanged: (_, conGesto) {
+                              if (conGesto) _seguimiento.dejarDeSeguir();
+                            },
                           ),
-                        // Marcadores
-                        MarkerLayer(
-                          markers: [
-                            // Punto azul
-                            if (_rutaIniciada && _ubicacionActual != null)
-                              Marker(
-                                point: _ubicacionActual!,
-                                width: 28,
-                                height: 28,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 3,
+                          children: [
+                            TileLayer(
+                              urlTemplate:
+                                  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName: 'com.preventrack.app',
+                            ),
+                            // Línea de ruta por calles (OSRM)
+                            if (_rutaCalles.isNotEmpty)
+                              PolylineLayer(
+                                polylines: [
+                                  Polyline(
+                                    points: _rutaCalles,
+                                    strokeWidth: 4,
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.7,
                                     ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.blue.withValues(
-                                          alpha: 0.4,
-                                        ),
-                                        blurRadius: 10,
-                                        spreadRadius: 3,
-                                      ),
-                                    ],
                                   ),
-                                ),
+                                ],
                               ),
-                            // Entregas
-                            ...entregasUbicadas.asMap().entries.map((entry) {
-                              final index = entry.key;
-                              final entrega = entry.value;
-                              final esEntregado =
-                                  entrega['estado'] == 'entregado';
-                              final color = esEntregado
-                                  ? AppColors.success
-                                  : AppColors.secondary;
+                            // Trayecto recorrido (debajo de las entregas)
+                            capaTrayecto(_seguimiento),
+                            // Marcadores
+                            MarkerLayer(
+                              markers: [
+                                // Entregas
+                                ...entregasUbicadas.asMap().entries.map((
+                                  entry,
+                                ) {
+                                  final index = entry.key;
+                                  final entrega = entry.value;
+                                  final esEntregado =
+                                      entrega['estado'] == 'entregado';
+                                  final color = esEntregado
+                                      ? AppColors.success
+                                      : AppColors.secondary;
 
-                              return Marker(
-                                point: LatLng(
-                                  entrega['lat'] as double,
-                                  entrega['lng'] as double,
-                                ),
-                                width: 44,
-                                height: 44,
-                                child: GestureDetector(
-                                  onTap: () => _mostrarInfoEntrega(entrega),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: color,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 2,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: color.withValues(alpha: 0.4),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
+                                  return Marker(
+                                    point: LatLng(
+                                      entrega['lat'] as double,
+                                      entrega['lng'] as double,
                                     ),
-                                    child: Center(
-                                      child: esEntregado
-                                          ? Icon(
-                                              entrega['pendiente_sync'] == true
-                                                  ? Icons.cloud_upload_outlined
-                                                  : Icons.check,
-                                              color: Colors.white,
-                                              size: 20,
-                                            )
-                                          : Text(
-                                              '${index + 1}',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 16,
+                                    width: 44,
+                                    height: 44,
+                                    child: GestureDetector(
+                                      onTap: () => _mostrarInfoEntrega(entrega),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: color,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 2,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: color.withValues(
+                                                alpha: 0.4,
                                               ),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 2),
                                             ),
+                                          ],
+                                        ),
+                                        child: Center(
+                                          child: esEntregado
+                                              ? Icon(
+                                                  entrega['pendiente_sync'] ==
+                                                          true
+                                                      ? Icons
+                                                            .cloud_upload_outlined
+                                                      : Icons.check,
+                                                  color: Colors.white,
+                                                  size: 20,
+                                                )
+                                              : Text(
+                                                  '${index + 1}',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 16,
+                                                  ),
+                                                ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              );
-                            }),
+                                  );
+                                }),
+                              ],
+                            ),
+                            // Punto de ubicación (encima de todo)
+                            ...capasPosicion(_seguimiento),
                           ],
+                        ),
+                        if (_textoSiguienteEntrega(entregasUbicadas)
+                            case final texto?)
+                          Positioned(
+                            top: 12,
+                            left: 12,
+                            right: 12,
+                            child: Align(
+                              alignment: Alignment.topLeft,
+                              child: RecuadroSiguienteParada(texto: texto),
+                            ),
+                          ),
+                        Positioned(
+                          right: 12,
+                          bottom: 12,
+                          child: BotonSeguirme(seguimiento: _seguimiento),
                         ),
                       ],
                     ),

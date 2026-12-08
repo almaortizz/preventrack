@@ -14,6 +14,7 @@ import '../services/jornada_service.dart';
 import '../services/sync_service.dart';
 import '../services/ubicacion_service.dart';
 import '../widgets/aviso_rechazos.dart';
+import '../widgets/capas_ubicacion.dart';
 import 'catalogo_productos_screen.dart';
 
 class MapaRutaScreen extends StatefulWidget {
@@ -36,20 +37,32 @@ class _MapaRutaScreenState extends State<MapaRutaScreen> {
   // GPS y estado de ruta
   bool _rutaIniciada = false;
   LatLng? _ubicacionActual;
-  StreamSubscription<Position>? _positionStream;
   DateTime? _horaInicioRuta;
   List<LatLng> _rutaCalles = [];
+
+  // Punto de ubicación, trayecto recorrido y "Seguirme" (desde que se abre)
+  late final SeguimientoUbicacion _seguimiento = SeguimientoUbicacion(
+    _mapController,
+  );
 
   @override
   void initState() {
     super.initState();
     _cargarRuta();
+    _seguimiento.addListener(_alMoverseElPreventista);
+    _seguimiento.iniciar();
   }
 
   @override
   void dispose() {
-    _positionStream?.cancel();
+    _seguimiento.removeListener(_alMoverseElPreventista);
+    _seguimiento.dispose();
     super.dispose();
+  }
+
+  void _alMoverseElPreventista() {
+    if (!mounted) return;
+    setState(() => _ubicacionActual = _seguimiento.posicion);
   }
 
   Future<void> _cargarRuta() async {
@@ -288,23 +301,9 @@ class _MapaRutaScreenState extends State<MapaRutaScreen> {
       // Centrar mapa en la ubicación actual
       _mapController.move(_ubicacionActual!, 15);
 
-      // Iniciar seguimiento en tiempo real
-      _positionStream =
-          Geolocator.getPositionStream(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.high,
-              distanceFilter: 10, // Actualizar cada 10 metros
-            ),
-          ).listen((Position position) {
-            if (mounted) {
-              setState(() {
-                _ubicacionActual = LatLng(
-                  position.latitude,
-                  position.longitude,
-                );
-              });
-            }
-          });
+      // Grabar el trayecto desde aquí y seguir al preventista
+      await _seguimiento.empezarGrabacion(position);
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -342,11 +341,9 @@ class _MapaRutaScreenState extends State<MapaRutaScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
-              _positionStream?.cancel();
-              setState(() {
-                _rutaIniciada = false;
-                _ubicacionActual = null;
-              });
+              // Deja de grabar; el punto y el trayecto siguen en el mapa
+              _seguimiento.detenerGrabacion();
+              setState(() => _rutaIniciada = false);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Ruta finalizada'),
@@ -491,30 +488,7 @@ class _MapaRutaScreenState extends State<MapaRutaScreen> {
   List<Marker> _buildMarkers() {
     final markers = <Marker>[];
 
-    // Punto azul — ubicación actual
-    if (_rutaIniciada && _ubicacionActual != null) {
-      markers.add(
-        Marker(
-          point: _ubicacionActual!,
-          width: 28,
-          height: 28,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.blue,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.blue.withValues(alpha: 0.4),
-                  blurRadius: 10,
-                  spreadRadius: 3,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
+    // (El punto de ubicación lo dibuja capasPosicion, encima de todo)
 
     // Paradas de la ruta
     for (var i = 0; i < _paradas.length; i++) {
@@ -864,6 +838,25 @@ class _MapaRutaScreenState extends State<MapaRutaScreen> {
     );
   }
 
+  // "Siguiente: parada 3 · 350 m en línea recta" (null si no quedan)
+  String? _textoSiguienteParada() {
+    final paradas = <ParadaMapa>[];
+    for (var i = 0; i < _paradas.length; i++) {
+      final domicilio = _paradas[i]['domicilio'];
+      if (domicilio == null) continue;
+      final lat = double.tryParse(domicilio['latitud']?.toString() ?? '');
+      final lng = double.tryParse(domicilio['longitud']?.toString() ?? '');
+      if (lat == null || lng == null) continue;
+      paradas.add((
+        numero: int.tryParse('${_paradas[i]['orden_visita']}') ?? (i + 1),
+        punto: LatLng(lat, lng),
+        pendiente: (_paradas[i]['estado'] ?? 'pendiente') == 'pendiente',
+      ));
+    }
+    final siguiente = siguienteParada(paradas, _seguimiento.posicion);
+    return siguiente == null ? null : textoSiguienteParada(siguiente);
+  }
+
   LatLng _getCentro() {
     // Si la ruta está activa y tenemos ubicación, centrar ahí
     if (_rutaIniciada && _ubicacionActual != null) {
@@ -1062,32 +1055,57 @@ class _MapaRutaScreenState extends State<MapaRutaScreen> {
 
                   // Mapa
                   Expanded(
-                    child: FlutterMap(
-                      mapController: _mapController,
-                      options: MapOptions(
-                        initialCenter: _getCentro(),
-                        initialZoom: 15,
-                      ),
+                    child: Stack(
                       children: [
-                        TileLayer(
-                          urlTemplate:
-                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.preventrack.app',
+                        FlutterMap(
+                          mapController: _mapController,
+                          options: MapOptions(
+                            initialCenter: _getCentro(),
+                            initialZoom: 15,
+                            // Si mueve el mapa con el dedo, deja de seguirlo
+                            onPositionChanged: (_, conGesto) {
+                              if (conGesto) _seguimiento.dejarDeSeguir();
+                            },
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate:
+                                  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName: 'com.preventrack.app',
+                            ),
+                            PolylineLayer(
+                              polylines: _rutaCalles.isNotEmpty
+                                  ? [
+                                      Polyline(
+                                        points: _rutaCalles,
+                                        strokeWidth: 4,
+                                        color: AppColors.primary.withValues(
+                                          alpha: 0.7,
+                                        ),
+                                      ),
+                                    ]
+                                  : _buildRutaLinea(),
+                            ),
+                            capaTrayecto(_seguimiento),
+                            MarkerLayer(markers: _buildMarkers()),
+                            ...capasPosicion(_seguimiento),
+                          ],
                         ),
-                        PolylineLayer(
-                          polylines: _rutaCalles.isNotEmpty
-                              ? [
-                                  Polyline(
-                                    points: _rutaCalles,
-                                    strokeWidth: 4,
-                                    color: AppColors.primary.withValues(
-                                      alpha: 0.7,
-                                    ),
-                                  ),
-                                ]
-                              : _buildRutaLinea(),
+                        if (_textoSiguienteParada() case final texto?)
+                          Positioned(
+                            top: 12,
+                            left: 12,
+                            right: 12,
+                            child: Align(
+                              alignment: Alignment.topLeft,
+                              child: RecuadroSiguienteParada(texto: texto),
+                            ),
+                          ),
+                        Positioned(
+                          right: 12,
+                          bottom: 12,
+                          child: BotonSeguirme(seguimiento: _seguimiento),
                         ),
-                        MarkerLayer(markers: _buildMarkers()),
                       ],
                     ),
                   ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:geolocator/geolocator.dart';
 import 'api_service.dart';
 import 'jornada_service.dart';
+import 'trayecto_service.dart';
 
 // Servicio global (singleton) que reporta la ubicación GPS del
 // preventista/repartidor al backend cada 90 segundos mientras su
@@ -57,6 +58,15 @@ class UbicacionService {
 
     final position = await obtenerUbicacionActual();
     if (position == null) return;
+
+    // También se guarda en el trayecto del día (solo en el celular), para que
+    // no se corte si el preventista sale del mapa
+    await TrayectoService.agregar(
+      position.latitude,
+      position.longitude,
+      precision: position.accuracy,
+    );
+
     try {
       await _api.post(
         'ubicacion',

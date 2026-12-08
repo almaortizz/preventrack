@@ -47,7 +47,7 @@ class JornadaController extends Controller
     public function registrar(Request $request)
     {
         $datos = $request->validate([
-            'evento' => 'required|in:iniciar,iniciar_comida,finalizar_comida,finalizar,cierre_automatico',
+            'evento' => 'required|in:iniciar,iniciar_comida,finalizar_comida,finalizar,cierre_automatico,fin_comida_automatico',
             'latitud' => 'nullable|numeric|between:-90,90',
             'longitud' => 'nullable|numeric|between:-180,180',
             'fecha_hora_registro' => 'nullable|date',
@@ -80,6 +80,19 @@ class JornadaController extends Controller
             }
 
             return response()->json(['message' => 'La jornada ya estaba cerrada.']);
+        }
+
+        // La app terminó sin conexión una comida que pasó de su máximo. La API
+        // ya la cerró arriba si correspondía (cerrarVencidasDe); si sigue
+        // abierta y es la misma jornada, se cierra igual. Nunca duplica ni da
+        // error.
+        if ($datos['evento'] === 'fin_comida_automatico') {
+            if ($abierta && $abierta->tieneInicio($datos['hora_inicio_jornada'] ?? null)
+                && $abierta->cerrarComidaSiExcede()) {
+                return response()->json($abierta->fresh());
+            }
+
+            return response()->json(['message' => 'La comida ya estaba cerrada.']);
         }
 
         if ($datos['evento'] === 'iniciar') {

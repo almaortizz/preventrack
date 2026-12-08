@@ -7,9 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Jornada extends Model
 {
-    // Límite de una jornada abierta: al cumplirlo se cierra automáticamente.
+    // Límite de una jornada abierta, contado desde su inicio (ya incluye la
+    // comida): al cumplirlo se cierra automáticamente.
     // Único lugar de la API donde se define (en la app: JornadaService).
-    const HORAS_CIERRE_AUTOMATICO = 17;
+    const HORAS_CIERRE_AUTOMATICO = 9;
+
+    // Duración máxima de la comida: al cumplirla termina automáticamente.
+    const MINUTOS_COMIDA = 40;
 
     protected $fillable = [
         'usuario_id', 'fecha', 'hora_inicio', 'latitud_inicio', 'longitud_inicio',
@@ -65,14 +69,49 @@ class Jornada extends Model
         $this->update($datos);
     }
 
-    // Cierra las jornadas vencidas del usuario (se usa antes de revisar o
-    // iniciar una jornada, en el monitoreo y al recibir ubicaciones)
+    // Hora en que termina la comida si no se registra su fin:
+    // inicio de la comida + el máximo, sin pasar del cierre de la jornada
+    public function limiteComida(): ?Carbon
+    {
+        if (!$this->hora_inicio_comida) {
+            return null;
+        }
+        $limite = Carbon::parse($this->hora_inicio_comida)->addMinutes(self::MINUTOS_COMIDA);
+        $cierre = $this->limiteCierre();
+
+        return $cierre && $cierre->lt($limite) ? $cierre : $limite;
+    }
+
+    // ¿La comida sigue abierta? (iniciada y sin fin, en una jornada abierta)
+    public function comidaAbierta(): bool
+    {
+        return $this->hora_inicio_comida && !$this->hora_fin_comida && !$this->hora_fin;
+    }
+
+    // Termina la comida si sigue abierta y ya cumplió el máximo. La hora de
+    // fin es el límite, no la hora en que se detecta.
+    public function cerrarComidaSiExcede(): bool
+    {
+        if (!$this->comidaAbierta() || now()->lt($this->limiteComida())) {
+            return false;
+        }
+
+        $this->update(['hora_fin_comida' => $this->limiteComida()]);
+        return true;
+    }
+
+    // Cierra lo vencido del usuario: primero la comida que pasó de su máximo
+    // y después la jornada que pasó de su límite (se usa antes de revisar o
+    // registrar la jornada, en el monitoreo y al recibir ubicaciones)
     public static function cerrarVencidasDe($usuarioId): void
     {
         static::where('usuario_id', $usuarioId)
             ->whereNull('hora_fin')
             ->get()
-            ->each(fn (Jornada $jornada) => $jornada->cerrarSiExcedeLimite());
+            ->each(function (Jornada $jornada) {
+                $jornada->cerrarComidaSiExcede();
+                $jornada->cerrarSiExcedeLimite();
+            });
     }
 
     // ¿Es la misma hora de inicio? La app la manda en UTC (con o sin
