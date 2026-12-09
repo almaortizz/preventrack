@@ -456,10 +456,9 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
                         onPressed: () async {
                           await PrintService.mostrarDialogoImpresora(
                             context,
-                            venta: widget.pedido,
-                            preventistaNombre: _nombrePreventista(
-                              widget.pedido,
-                            ),
+                            // Pedido completo (con artículos), no el de la lista
+                            venta: pedido,
+                            preventistaNombre: _nombrePreventista(pedido),
                           );
                         },
                         icon: const Icon(Icons.print_outlined, size: 20),
