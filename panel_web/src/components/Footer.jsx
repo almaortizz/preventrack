@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
 const PESTANAS = [
-  { id: 'aviso', label: 'Aviso de Privacidad' },
-  { id: 'terminos', label: 'Términos y Condiciones' },
+  { id: 'aviso', label: 'Aviso de privacidad' },
+  { id: 'terminos', label: 'Términos y condiciones' },
   { id: 'datos', label: 'Datos que se recaban' },
 ]
 
@@ -249,7 +249,7 @@ export default function Footer() {
             className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col text-left"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 py-4">
+            <div className="shrink-0 flex items-center justify-between px-6 py-4">
               <h2 className="text-lg font-bold text-primary">Privacidad</h2>
               <button
                 type="button"
@@ -261,7 +261,7 @@ export default function Footer() {
               </button>
             </div>
 
-            <div className="flex gap-1 px-6 border-b border-neutral-100 overflow-x-auto">
+            <div className="shrink-0 flex gap-1 px-6 border-b border-neutral-100 overflow-x-auto">
               {PESTANAS.map((p) => (
                 <button
                   key={p.id}
@@ -278,11 +278,11 @@ export default function Footer() {
               ))}
             </div>
 
-            <div className="overflow-y-auto px-6 py-4 space-y-4 text-sm text-neutral-700">
+            <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4 text-sm text-neutral-700">
               {activa === 'datos' ? <Datos /> : activa === 'terminos' ? <Terminos /> : <Aviso />}
             </div>
 
-            <div className="px-6 py-3 border-t border-neutral-100 text-right">
+            <div className="shrink-0 px-6 py-3 border-t border-neutral-100 text-right">
               <button
                 type="button"
                 onClick={cerrar}

@@ -1,3 +1,6 @@
 # Respaldos de la base de datos (pueden tener datos personales): no se suben.
 # La base se crea con las migraciones de la API (php artisan migrate).
 *.sql
+
+# Datos reales del piloto (clientes, ubicaciones) para el informe: no se suben.
+informe_piloto/
