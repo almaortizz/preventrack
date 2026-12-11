@@ -169,7 +169,7 @@ class JornadaController extends Controller
 
         if ($jornadaAbierta) {
             throw ValidationException::withMessages([
-                'jornada' => ['Este colaborador ya tiene una jornada abierta. Debe finalizarla antes de iniciar otra.'],
+                'jornada' => ['Este preventista ya tiene una jornada abierta. Debe finalizarla antes de iniciar otra.'],
             ]);
         }
 

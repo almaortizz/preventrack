@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../services/jornada_service.dart';
+import '../services/sync_service.dart';
 import '../services/ubicacion_service.dart';
 import '../widgets/barra_navegacion_flotante.dart';
 import '../widgets/confirmar_cerrar_sesion.dart';
@@ -25,15 +27,26 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _selectedIndex = 0;
 
+  // Mientras la app está abierta (en cualquier pantalla), cada 90 s se
+  // intenta subir lo que quedó en la cola sin conexión. Con la app cerrada
+  // no se sube nada (la app no trabaja en segundo plano).
+  static const _intervaloSincronizacion = Duration(seconds: 90);
+  Timer? _timerSincronizacion;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _reanudarUbicacionSiHayJornadaActiva();
+    _timerSincronizacion = Timer.periodic(
+      _intervaloSincronizacion,
+      (_) => SyncService.subirSiHayPendientes(),
+    );
   }
 
   @override
   void dispose() {
+    _timerSincronizacion?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -44,6 +57,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _reanudarUbicacionSiHayJornadaActiva();
+      // Al volver a la app se intenta subir lo pendiente
+      SyncService.subirSiHayPendientes();
     }
   }
 

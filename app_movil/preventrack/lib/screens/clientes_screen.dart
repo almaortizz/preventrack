@@ -186,7 +186,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
                     Icon(Icons.cloud_off, size: 16, color: AppColors.warning),
                     SizedBox(width: 8),
                     Text(
-                      'Modo offline — datos guardados localmente',
+                      'Sin conexión — datos guardados en el celular',
                       style: TextStyle(fontSize: 12, color: AppColors.warning),
                     ),
                   ],

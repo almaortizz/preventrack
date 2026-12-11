@@ -225,7 +225,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Jornada Laboral',
+          'Jornada laboral',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: AppColors.primary,
@@ -398,7 +398,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
                                 ),
                               )
                             : const Icon(Icons.play_arrow, size: 22),
-                        label: Text(_isProcessing ? '' : 'Iniciar Jornada'),
+                        label: Text(_isProcessing ? '' : 'Iniciar jornada'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
@@ -420,7 +420,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
                       child: ElevatedButton.icon(
                         onPressed: _isProcessing ? null : _iniciarComida,
                         icon: const Icon(Icons.restaurant, size: 20),
-                        label: const Text('Iniciar Comida'),
+                        label: const Text('Iniciar comida'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.secondary,
                           foregroundColor: Colors.white,
@@ -442,12 +442,12 @@ class _JornadaScreenState extends State<JornadaScreen> {
                         onPressed: _isProcessing
                             ? null
                             : () => _confirmarAccion(
-                                'Finalizar Jornada',
+                                'Finalizar jornada',
                                 '¿Estás seguro de finalizar tu jornada laboral?',
                                 _finalizarJornada,
                               ),
                         icon: const Icon(Icons.logout, size: 18),
-                        label: const Text('Finalizar Jornada'),
+                        label: const Text('Finalizar jornada'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.error,
                           side: const BorderSide(color: AppColors.error),
@@ -466,7 +466,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
                       child: ElevatedButton.icon(
                         onPressed: _isProcessing ? null : _finalizarComida,
                         icon: const Icon(Icons.restaurant, size: 20),
-                        label: const Text('Finalizar Comida'),
+                        label: const Text('Finalizar comida'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.warning,
                           foregroundColor: Colors.white,
@@ -487,7 +487,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      'Resumen de Registros',
+                      'Resumen de registros',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -500,7 +500,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
                   _buildRegistroItem(
                     Icons.login,
                     AppColors.primary,
-                    'Inicio de Jornada',
+                    'Inicio de jornada',
                     _jornada != null
                         ? _formatHora(_jornada!['hora_inicio'])
                         : '--:--',
@@ -510,7 +510,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
                   _buildRegistroItem(
                     Icons.restaurant,
                     AppColors.warning,
-                    'Descanso de Comida',
+                    'Descanso de comida',
                     _jornada != null && _jornada!['hora_inicio_comida'] != null
                         ? '${_formatHora(_jornada!['hora_inicio_comida'])} - ${_formatHora(_jornada!['hora_fin_comida'])}'
                         : '--:--',
@@ -521,7 +521,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
                   _buildRegistroItem(
                     Icons.logout,
                     AppColors.textPrimary,
-                    'Fin de Jornada',
+                    'Fin de jornada',
                     _jornada != null
                         ? _formatHora(_jornada!['hora_fin'])
                         : '--:--',
@@ -550,7 +550,9 @@ class _JornadaScreenState extends State<JornadaScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Recuerda que debes realizar un descanso de al menos 30 minutos.',
+                            'Tu hora de comida dura máximo '
+                            '${JornadaService.minutosComida} minutos; si no la '
+                            'finalizas, termina sola.',
                             style: TextStyle(
                               fontSize: 12,
                               color: AppColors.textPrimary.withValues(

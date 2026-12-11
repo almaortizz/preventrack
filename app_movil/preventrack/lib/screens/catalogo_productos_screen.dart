@@ -274,7 +274,7 @@ class _CatalogoProductosScreenState extends State<CatalogoProductosScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Nuevo Pedido - Productos',
+          'Nuevo pedido: productos',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: AppColors.primary,
@@ -387,7 +387,7 @@ class _CatalogoProductosScreenState extends State<CatalogoProductosScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text(
-                          'Total Estimado',
+                          'Total estimado',
                           style: TextStyle(fontSize: 12, color: Colors.white),
                         ),
                         const SizedBox(height: 2),
@@ -430,7 +430,7 @@ class _CatalogoProductosScreenState extends State<CatalogoProductosScreen> {
                       ),
                     ),
                     child: Text(
-                      'Revisar Pedido (${_carrito.length})',
+                      'Revisar pedido (${_carrito.length})',
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,

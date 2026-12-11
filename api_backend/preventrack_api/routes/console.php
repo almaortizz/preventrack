@@ -2,6 +2,11 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+// Cierre automático de comidas (40 min) y jornadas (9 h) aunque nadie abra la
+// app. En el servidor, el cron ejecuta "php artisan schedule:run" cada minuto.
+Schedule::command('preventrack:cerrar-jornadas')->everyFiveMinutes()->withoutOverlapping();
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

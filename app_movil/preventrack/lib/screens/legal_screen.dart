@@ -152,7 +152,7 @@ class _LegalScreenState extends State<LegalScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Centro Legal'),
+        title: const Text('Centro legal'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
@@ -212,8 +212,8 @@ class _LegalScreenState extends State<LegalScreen>
               indicatorColor: AppColors.primary,
               indicatorWeight: 3,
               tabs: const [
-                Tab(text: 'Aviso de Privacidad'),
-                Tab(text: 'Términos y Condiciones'),
+                Tab(text: 'Aviso de privacidad'),
+                Tab(text: 'Términos y condiciones'),
               ],
             ),
           ),
@@ -265,7 +265,7 @@ class _LegalScreenState extends State<LegalScreen>
                       const SizedBox(width: 10),
                       const Expanded(
                         child: Text(
-                          'He leído y acepto el Aviso de Privacidad',
+                          'He leído y acepto el aviso de privacidad',
                           style: TextStyle(
                             fontSize: 13,
                             color: AppColors.textPrimary,
@@ -300,7 +300,7 @@ class _LegalScreenState extends State<LegalScreen>
                       const SizedBox(width: 10),
                       const Expanded(
                         child: Text(
-                          'He leído y acepto los Términos y Condiciones',
+                          'He leído y acepto los términos y condiciones',
                           style: TextStyle(
                             fontSize: 13,
                             color: AppColors.textPrimary,

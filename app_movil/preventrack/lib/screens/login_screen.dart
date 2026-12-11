@@ -219,7 +219,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           strokeWidth: 2.5,
                                         ),
                                       )
-                                    : const Text('Iniciar Sesión'),
+                                    : const Text('Iniciar sesión'),
                               );
                             },
                           ),

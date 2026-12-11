@@ -282,7 +282,7 @@ class _CrearClienteScreenState extends State<CrearClienteScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Nuevo Cliente',
+          'Nuevo cliente',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: AppColors.primary,
@@ -583,7 +583,7 @@ class _CrearClienteScreenState extends State<CrearClienteScreen> {
                       )
                     : const Icon(Icons.check_circle_outline, size: 20),
                 label: Text(
-                  _guardando ? 'Guardando...' : 'Guardar Cliente',
+                  _guardando ? 'Guardando...' : 'Guardar cliente',
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,

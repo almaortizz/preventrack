@@ -99,7 +99,7 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
         break;
       case 'en_ruta':
         estadoColor = AppColors.secondary;
-        estadoLabel = 'En Ruta';
+        estadoLabel = 'En ruta';
         break;
       case 'entregado':
         estadoColor = AppColors.success;
@@ -122,7 +122,7 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Detalle de Pedido',
+          'Detalle del pedido',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: AppColors.primary,
@@ -265,7 +265,7 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
 
                         // Info cliente
                         const Text(
-                          'Información del Cliente',
+                          'Información del cliente',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -333,7 +333,7 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
 
                         // Articulos
                         const Text(
-                          'Articulos del Pedido',
+                          'Artículos del pedido',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -585,7 +585,7 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  '$cantidad Unidades',
+                  '$cantidad unidades',
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textPrimary.withValues(alpha: 0.45),

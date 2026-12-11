@@ -765,7 +765,7 @@ class _MapaRutaScreenState extends State<MapaRutaScreen> {
                   },
                   icon: const Icon(Icons.shopping_cart_outlined, size: 20),
                   label: const Text(
-                    'Nuevo Pedido',
+                    'Nuevo pedido',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -902,7 +902,7 @@ class _MapaRutaScreenState extends State<MapaRutaScreen> {
         backgroundColor: AppColors.background,
         appBar: AppBar(
           title: const Text(
-            'Ruta de Visitas',
+            'Ruta de visitas',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: AppColors.primary,

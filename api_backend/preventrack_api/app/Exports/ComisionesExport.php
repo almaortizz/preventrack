@@ -29,7 +29,7 @@ class ComisionesExport implements FromCollection, WithHeadings, WithMapping, Wit
     public function headings(): array
     {
         return [
-            'Colaborador', 'Semana', 'Meta de Venta', 'Monto Alcanzado',
+            'Preventista', 'Semana', 'Meta de Venta', 'Monto Alcanzado',
             'Comisión', 'Fecha Generada', 'Estado',
         ];
     }

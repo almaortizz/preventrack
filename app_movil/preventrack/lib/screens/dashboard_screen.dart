@@ -775,7 +775,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'Cuota Semanal',
+                'Cuota semanal',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

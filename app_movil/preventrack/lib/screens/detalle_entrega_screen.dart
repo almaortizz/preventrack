@@ -173,7 +173,7 @@ class _DetalleEntregaScreenState extends State<DetalleEntregaScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Detalle de Entrega',
+          'Detalle de la entrega',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: AppColors.primary,

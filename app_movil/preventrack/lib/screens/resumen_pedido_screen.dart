@@ -258,7 +258,7 @@ class _ResumenPedidoScreenState extends State<ResumenPedidoScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Resumen de Pedido',
+          'Resumen del pedido',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: AppColors.primary,
@@ -294,7 +294,7 @@ class _ResumenPedidoScreenState extends State<ResumenPedidoScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'El carrito esta vacio',
+                    'El carrito está vacío',
                     style: TextStyle(
                       color: AppColors.textPrimary.withValues(alpha: 0.45),
                     ),
@@ -311,7 +311,7 @@ class _ResumenPedidoScreenState extends State<ResumenPedidoScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Articulos (${_carrito.length})',
+                          'Artículos (${_carrito.length})',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -401,7 +401,7 @@ class _ResumenPedidoScreenState extends State<ResumenPedidoScreen> {
                           maxLines: 3,
                           decoration: InputDecoration(
                             hintText:
-                                'Ej: Entregar antes de las 10:00 AM o dejar en recepcion...',
+                                'Ej: Entregar antes de las 10:00 AM o dejar en recepción...',
                             hintStyle: TextStyle(
                               fontSize: 13,
                               color: AppColors.textPrimary.withValues(
@@ -590,7 +590,7 @@ class _ResumenPedidoScreenState extends State<ResumenPedidoScreen> {
                                   Icons.check_circle_outline,
                                   size: 20,
                                 ),
-                          label: Text(_isLoading ? '' : 'Confirmar Pedido'),
+                          label: Text(_isLoading ? '' : 'Confirmar pedido'),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -600,7 +600,7 @@ class _ResumenPedidoScreenState extends State<ResumenPedidoScreen> {
                         child: OutlinedButton.icon(
                           onPressed: () => Navigator.pop(context),
                           icon: const Icon(Icons.arrow_back, size: 18),
-                          label: const Text('Seguir Comprando'),
+                          label: const Text('Seguir comprando'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.primary,
                             side: const BorderSide(color: AppColors.primary),

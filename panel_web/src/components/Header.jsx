@@ -29,11 +29,8 @@ export default function Header() {
 
   return (
     <header className="h-16 bg-white border-b border-neutral-100 flex items-center justify-between px-6">
-      <input
-        type="text"
-        placeholder="Buscar..."
-        className="w-72 rounded-lg border border-neutral-200 bg-tertiary px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
-      />
+      {/* Espacio a la izquierda: el botón de perfil queda a la derecha */}
+      <div />
       <div className="relative" ref={ref}>
         <button
           type="button"

@@ -96,6 +96,17 @@ class SyncService {
   /// Subir operaciones que se hicieron offline.
   /// Si ya hay una subida en curso (p. ej. desde el dashboard y el mapa a
   /// la vez) se reutiliza, para no enviar dos veces la misma operación.
+  /// Intento periódico (cada 90 s con la app abierta) y al volver a la app:
+  /// solo sube si hay algo en la cola. Nunca lanza error (sin conexión, lo
+  /// pendiente se queda en la cola para el siguiente intento).
+  static Future<void> subirSiHayPendientes() async {
+    try {
+      if (!DatabaseService.isAvailable) return;
+      if (await DatabaseService.contarOperacionesPendientes() == 0) return;
+      await subirPendientes();
+    } catch (_) {}
+  }
+
   static Future<Map<String, dynamic>> subirPendientes() {
     return _subidaEnCurso ??= _subirPendientes().whenComplete(
       () => _subidaEnCurso = null,

@@ -21,17 +21,15 @@ class _PerfilScreenState extends State<PerfilScreen> {
     final apellidos = usuario['apellidos'] ?? '';
     final telefono = usuario['telefono'] ?? 'Sin teléfono';
     final user = usuario['usuario'] ?? '';
-    final rol = usuario['rol'];
-    final rolNombre = rol != null
-        ? (rol['nombre'] ?? 'Colaborador')
-        : 'Colaborador';
+    // Nombre del rol para mostrar (en la base el preventista es "colaborador")
+    final rolNombre = usuario['rol_id'] == 1 ? 'Administrador' : 'Preventista';
     final inicial = nombre[0].toUpperCase();
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Mi Perfil',
+          'Mi perfil',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: AppColors.primary,
@@ -179,7 +177,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Text(
-                        'Centro Legal',
+                        'Centro legal',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -263,7 +261,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   ),
                 ),
                 child: const Text(
-                  'Cerrar Sesión',
+                  'Cerrar sesión',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),

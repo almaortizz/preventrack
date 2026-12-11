@@ -275,7 +275,7 @@ class ConfirmacionPedidoScreen extends StatelessWidget {
                             );
                           },
                           icon: const Icon(Icons.print_outlined, size: 20),
-                          label: const Text('Imprimir Ticket'),
+                          label: const Text('Imprimir ticket'),
                         ),
                       ),
                       const SizedBox(height: 10),

@@ -816,7 +816,7 @@ class _MapaEntregasScreenState extends State<MapaEntregasScreen> {
                       _registrarEntrega(entrega['id'], sheetContext),
                   icon: const Icon(Icons.check_circle_outline, size: 20),
                   label: const Text(
-                    'Registrar Entrega',
+                    'Registrar entrega',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -880,7 +880,7 @@ class _MapaEntregasScreenState extends State<MapaEntregasScreen> {
         backgroundColor: AppColors.background,
         appBar: AppBar(
           title: const Text(
-            'Ruta de Entregas',
+            'Ruta de entregas',
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: AppColors.primary,

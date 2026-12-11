@@ -102,7 +102,7 @@ class _DetalleClienteScreenState extends State<DetalleClienteScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Detalle del Cliente',
+          'Detalle del cliente',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: AppColors.primary,
@@ -519,7 +519,7 @@ class _DetalleClienteScreenState extends State<DetalleClienteScreen> {
                         );
                       },
                       icon: const Icon(Icons.shopping_cart_outlined, size: 20),
-                      label: const Text('Nuevo Pedido'),
+                      label: const Text('Nuevo pedido'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: AppColors.white,

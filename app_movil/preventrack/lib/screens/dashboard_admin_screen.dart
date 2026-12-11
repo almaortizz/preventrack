@@ -281,7 +281,7 @@ class _DashboardAdminScreenState extends State<DashboardAdminScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Alerta anti-fraude',
+                  'Alerta antifraude',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,

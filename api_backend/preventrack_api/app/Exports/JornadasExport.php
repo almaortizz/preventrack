@@ -45,7 +45,7 @@ class JornadasExport implements FromCollection, WithHeadings, WithMapping, WithS
     public function headings(): array
     {
         return [
-            'Fecha', 'Colaborador', 'Hora Inicio', 'Inicio Comida',
+            'Fecha', 'Preventista', 'Hora Inicio', 'Inicio Comida',
             'Fin Comida', 'Hora Fin', 'Horas Laboradas', 'Cierre automático',
         ];
     }
